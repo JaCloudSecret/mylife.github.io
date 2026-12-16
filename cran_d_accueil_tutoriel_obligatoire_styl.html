@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ma Vie - Simulateur de Vie</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Google Fonts Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        /* Effet Glassmorphism subtil pour les panneaux PC */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
+        }
+
+        /* Barre de défilement élégante */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Bouton central Vieillir */
+        .age-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 12px 24px -6px rgba(16, 185, 129, 0.45);
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .age-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 28px -6px rgba(16, 185, 129, 0.55);
+        }
+        .age-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Badge VIP Doré */
+        .vip-gradient {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        /* Badge Pass Yutibe Rouge/Corail */
+        .yutibe-gradient {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        /* Animations */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-entry {
+            animation: slideUpFade 0.3s ease-out forwards;
+        }
+
+        .stat-fill {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+        }
+
+        /* Styles écran d'accueil & tutoriel stylisé */
+        .home-hero-bg {
+            background: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.16), transparent 45%),
+                        radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.18), transparent 45%),
+                        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.14), transparent 50%),
+                        #090d16;
+        }
+        .tuto-card-glow {
+            box-shadow: 0 20px 50px -15px rgba(79, 70, 229, 0.35), 0 0 0 1px rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- =====================================================================
+         ÉCRAN D'ACCUEIL (AVEC TUTORIEL OBLIGATOIRE AVANT DE JOUER)
+         ===================================================================== -->
+    <div id="home-screen" class="fixed inset-0 z-50 home-hero-bg text-white overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-2xl bg-slate-900/90 backdrop-blur-xl border border-slate-700/70 rounded-3xl p-6 sm:p-8 shadow-2xl animate-entry my-auto">
+            <!-- En-tête de l'écran d'accueil -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-indigo-600 flex items-center justify-center text-3xl shadow-lg shrink-0">
+                        🌱
+                    </div>
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                            Édition Interactive
+                        </div>
+                        <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight bg-gradient-to-r from-white via-emerald-200 to-indigo-200 bg-clip-text text-transparent mt-1">
+                            MA VIE
+                        </h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="home-tuto-status-badge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        🔒 Tutoriel requis
+                    </span>
+                </div>
+            </div>
+
+            <!-- Présentation du PNJ et du parcours -->
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-800/65 border border-slate-700/70 rounded-2xl p-4">
+                <div class="md:col-span-4 flex flex-col items-center text-center">
+                    <img src="ChatGPT Image 6 janv. 2026 à 17_46_10.png" onerror="this.onerror=null;this.src='https://placehold.co/140x140/fef3c7/92400e?text=PNJ';" alt="Guide PNJ" class="w-24 h-24 rounded-2xl object-cover border-2 border-amber-300/60 shadow-lg">
+                    <span class="mt-2 text-[11px] font-extrabold text-amber-300">🧸 Guide Officiel</span>
+                </div>
+                <div class="md:col-span-8 space-y-2 text-center md:text-left">
+                    <h2 class="font-display font-extrabold text-lg text-white">Bienvenue dans ta prochaine vie !</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Avant d'ouvrir la création de personnage, le <strong>tutoriel en 5 étapes</strong> est obligatoire pour découvrir le fonctionnement des personnages, des métiers dès 15 ans puis à 18 ans, et de l'univers <strong>MA VIE</strong>.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Aperçu rapide des 5 étapes -->
+            <div class="mt-4 grid grid-cols-5 gap-2 text-center">
+                <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-2">
+                    <div class="text-xs font-extrabold text-indigo-300">01</div>
+                    <div class="text-[10px] text-slate-300 font-semibold truncate">Identité</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-2">
+                    <div class="text-xs font-extrabold text-pink-300">02</div>
+                    <div class="text-[10px] text-slate-300 font-semibold truncate">15 ans (30)</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-2">
+                    <div class="text-xs font-extrabold text-amber-300">03</div>
+                    <div class="text-[10px] text-slate-300 font-semibold truncate">18 ans (+80)</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-2">
+                    <div class="text-xs font-extrabold text-sky-300">04</div>
+                    <div class="text-[10px] text-slate-300 font-semibold truncate">Aide & Idées</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/60 rounded-xl p-2">
+                    <div class="text-xs font-extrabold text-emerald-300">05</div>
+                    <div class="text-[10px] text-slate-300 font-semibold truncate">MA VIE !</div>
+                </div>
+            </div>
+
+            <!-- Actions de l'écran d'accueil -->
+            <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                <button type="button" onclick="openTutorialModal(0, true)" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-95 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2">
+                    <span>🧸</span>
+                    <span id="home-tuto-btn-label">Lancer le Tutoriel obligatoire</span>
+                </button>
+                <button id="home-play-btn" type="button" onclick="enterGameFromHome()" disabled class="flex-1 py-3.5 px-5 rounded-2xl bg-slate-800 text-slate-500 border border-slate-700 font-display font-extrabold text-sm transition-all cursor-not-allowed flex items-center justify-center gap-2">
+                    <span>🔒</span>
+                    <span>Jouer (Compléter le tuto)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BARRE SUPÉRIEURE -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
+                    🌱
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-display font-extrabold text-lg tracking-tight text-slate-900">MA VIE</span>
+                        <span id="vip-header-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white vip-gradient shadow-xs">
+                            👑 ÉDITION VIP
+                        </span>
+                        <span id="yutibe-header-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-extrabold text-white yutibe-gradient shadow-xs">
+                            ▶️ PASS YUTIBE
+                        </span>
+                        <span id="free-header-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+                            Version Standard
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Simulateur de destin interactif • Édition Mobile & Web</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openTutorialModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <span>🧸</span>
+                    <span>Tuto</span>
+                </button>
+                <button id="header-yutibe-btn" onclick="openYutibeModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <span>▶️</span>
+                    <span id="header-yutibe-btn-text">Pass Yutibe (0,50 €)</span>
+                </button>
+                <button id="header-vip-btn" onclick="openVipModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <span>👑</span>
+                    <span id="header-vip-btn-text">Devenir VIP</span>
+                </button>
+                <button onclick="openCreationModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs">
+                    <span>✨</span>
+                    <span class="hidden sm:inline">Nouvelle Vie</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEUR PRINCIPAL (RESPONSIVE MOBILE-FIRST + 3 COLONNES DESKTOP) -->
+    <main class="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 pb-24 lg:pb-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- COLONNE GAUCHE (3 cols) : PROFIL, FINANCES & STATISTIQUES -->
+            <aside class="lg:col-span-3 space-y-5 lg:sticky lg:top-22">
+                <!-- Carte Identité -->
+                <div class="glass-panel rounded-3xl p-5">
+                    <div class="flex items-center gap-3.5">
+                        <div id="avatar-box" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-3xl shadow-md text-white shrink-0">
+                            👶
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h1 id="char-name" class="font-display font-extrabold text-slate-900 text-lg truncate">Lucas Martin</h1>
+                                <span id="profile-vip-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white vip-gradient shadow-xs shrink-0">👑 VIP</span>
+                                <span id="profile-yutibe-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white yutibe-gradient shadow-xs shrink-0">▶️ YUTIBE</span>
+                                <button onclick="openEditSelfModal()" title="Modifier mon identité" class="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer">
+                                    ✏️
+                                </button>
+                            </div>
+                            <p id="char-subtitle" class="text-xs font-semibold text-slate-500 mt-0.5">0 an • Nourrisson</p>
+                            <div id="char-location" class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">
+                                🇫🇷 Paris, France
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Solde bancaire & Patrimoine -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3">
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-3">
+                            <div class="text-[11px] font-semibold text-emerald-800/70">Solde bancaire</div>
+                            <div id="char-money" class="font-display font-extrabold text-emerald-600 text-base mt-0.5 truncate">0 €</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3">
+                            <div class="text-[11px] font-semibold text-slate-500">Valeur nette</div>
+                            <div id="char-networth" class="font-display font-extrabold text-slate-800 text-base mt-0.5 truncate">0 €</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carte Statistiques Vitales -->
+                <div class="glass-panel rounded-3xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="font-display font-bold text-slate-800 text-sm uppercase tracking-wider">État & Attributs</h2>
+                        <span id="char-karma" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">Karma : 50%</span>
+                    </div>
+
+                    <!-- Bonheur -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-600 flex items-center gap-1.5">😊 Bonheur</span>
+                            <span id="stat-happiness-val" class="text-slate-900">80%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="stat-happiness-bar" class="stat-fill h-full bg-amber-400 rounded-full" style="width: 80%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Santé -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-600 flex items-center gap-1.5">❤️ Santé</span>
+                            <span id="stat-health-val" class="text-slate-900">90%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="stat-health-bar" class="stat-fill h-full bg-rose-500 rounded-full" style="width: 90%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Intelligence -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-600 flex items-center gap-1.5">🧠 Intelligence</span>
+                            <span id="stat-smarts-val" class="text-slate-900">60%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="stat-smarts-bar" class="stat-fill h-full bg-sky-500 rounded-full" style="width: 60%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Apparence -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span class="text-slate-600 flex items-center gap-1.5">✨ Apparence</span>
+                            <span id="stat-looks-val" class="text-slate-900">70%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="stat-looks-bar" class="stat-fill h-full bg-purple-500 rounded-full" style="width: 70%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bouton Principal Vieillir (Desktop) -->
+                <button onclick="ageUp()" class="age-btn hidden lg:flex w-full py-4 px-6 rounded-2xl text-white font-display font-extrabold text-base items-center justify-center gap-2.5 cursor-pointer">
+                    <span class="text-2xl leading-none">+</span>
+                    <span>Vieillir d'un an</span>
+                </button>
+            </aside>
+
+            <!-- COLONNE CENTRALE (5 cols) : JOURNAL CHRONOLOGIQUE DE VIE -->
+            <section class="lg:col-span-5 glass-panel rounded-3xl flex flex-col h-[420px] lg:h-[calc(100vh-7.5rem)] lg:min-h-[540px]">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">📖</span>
+                        <h2 class="font-display font-extrabold text-slate-800 text-base">Chronique de ma vie</h2>
+                    </div>
+                    <span id="log-age-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                        Année 0
+                    </span>
+                </div>
+
+                <div id="life-journal" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-4">
+                    <!-- Les cartes d'années sont injectées ici -->
+                </div>
+            </section>
+
+            <!-- COLONNE DROITE (4 cols) : TABLEAU DE BORD D'ACTIONS & ONGLETS -->
+            <section class="lg:col-span-4 glass-panel rounded-3xl flex flex-col min-h-[480px] lg:h-[calc(100vh-7.5rem)] lg:min-h-[540px]">
+                <!-- Navigation des onglets du panneau droit -->
+                <div class="p-2 border-b border-slate-100 grid grid-cols-4 gap-1 shrink-0 bg-slate-50/60 rounded-t-3xl">
+                    <button onclick="switchRightTab('relations')" data-rtab="relations" class="rtab-btn py-2.5 px-2 rounded-2xl text-xs font-bold flex flex-col items-center gap-1 bg-white text-indigo-600 shadow-xs transition-all cursor-pointer">
+                        <span class="text-base">❤️</span>
+                        <span>Proches</span>
+                    </button>
+                    <button onclick="switchRightTab('career')" data-rtab="career" class="rtab-btn py-2.5 px-2 rounded-2xl text-xs font-semibold flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition-all cursor-pointer">
+                        <span class="text-base">💼</span>
+                        <span>Carrière</span>
+                    </button>
+                    <button onclick="switchRightTab('activities')" data-rtab="activities" class="rtab-btn py-2.5 px-2 rounded-2xl text-xs font-semibold flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition-all cursor-pointer">
+                        <span class="text-base">🎯</span>
+                        <span>Activités</span>
+                    </button>
+                    <button onclick="switchRightTab('assets')" data-rtab="assets" class="rtab-btn py-2.5 px-2 rounded-2xl text-xs font-semibold flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition-all cursor-pointer">
+                        <span class="text-base">🏠</span>
+                        <span>Biens</span>
+                    </button>
+                </div>
+
+                <!-- Contenu dynamique du panneau droit -->
+                <div class="flex-1 overflow-y-auto custom-scroll p-5">
+                    <div id="rtab-relations" class="rtab-view space-y-4"></div>
+                    <div id="rtab-career" class="rtab-view hidden space-y-4"></div>
+                    <div id="rtab-activities" class="rtab-view hidden space-y-3"></div>
+                    <div id="rtab-assets" class="rtab-view hidden space-y-4"></div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- BARRE FLOTTANTE MOBILE POUR VIEILLIR FACILEMENT -->
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 z-30 p-3 bg-white/90 backdrop-blur-md border-t border-slate-200/80">
+        <button onclick="ageUp()" class="age-btn w-full py-3.5 px-6 rounded-2xl text-white font-display font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer">
+            <span class="text-xl leading-none">+</span>
+            <span>Vieillir d'un an</span>
+        </button>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 1 : CRÉATION / PERSONNALISATION DU PERSONNAGE AU DÉMARRAGE
+         ===================================================================== -->
+    <div id="creation-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl border border-slate-100 animate-entry my-auto">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">Nouveau départ</span>
+                    <h2 id="creation-modal-title" class="font-display font-extrabold text-2xl text-slate-900 mt-1.5">Créer ton personnage</h2>
+                    <p id="creation-nonvip-notice" class="hidden text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2">
+                        👑 Sans le mode VIP, tu incarnes obligatoirement <strong>Jason Lavud</strong> ou <strong>Lucia Sonimac</strong>. Active le VIP pour créer ton propre personnage !
+                    </p>
+                </div>
+                <button id="creation-random-btn" onclick="randomizeCreationForm()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <span>🎲</span>
+                    <span id="creation-random-label">Aléatoire</span>
+                </button>
+            </div>
+
+            <div class="space-y-3.5 mb-5">
+                <!-- Sélecteur imposé Jason Lavud / Lucia Sonimac pour les non-VIP -->
+                <div id="nonvip-preset-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <label class="block text-xs font-extrabold text-slate-800 mb-2">Choisis ton personnage imposé (Version Standard) :</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="preset-jason-btn" onclick="selectNonVipPreset('jason')" class="p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 text-left transition-all cursor-pointer">
+                            <div class="font-bold text-slate-900 text-xs">🧔 Jason Lavud</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Masculin • Parcours Standard</div>
+                        </button>
+                        <button type="button" id="preset-lucia-btn" onclick="selectNonVipPreset('lucia')" class="p-3 rounded-xl border border-slate-200 bg-white text-left transition-all cursor-pointer">
+                            <div class="font-bold text-slate-900 text-xs">👩 Lucia Sonimac</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">Féminin • Parcours Standard</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Champs libres (actifs uniquement en mode VIP) -->
+                <div id="vip-custom-identity-box" class="hidden space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Prénom</label>
+                            <input id="create-firstname" type="text" maxlength="20" placeholder="Prénom..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nom de famille</label>
+                            <input id="create-lastname" type="text" maxlength="20" placeholder="Nom..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-semibold">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Genre</label>
+                            <select id="create-gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-semibold bg-white">
+                                <option value="M">👦 Masculin</option>
+                                <option value="F">👧 Féminin</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Ville de naissance</label>
+                            <select id="create-location" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 outline-none text-sm font-semibold bg-white">
+                                <option value="🇫🇷 Paris, France">🇫🇷 Paris, France</option>
+                                <option value="🇫🇷 Lyon, France">🇫🇷 Lyon, France</option>
+                                <option value="🇫🇷 Marseille, France">🇫🇷 Marseille, France</option>
+                                <option value="🇫🇷 Bordeaux, France">🇫🇷 Bordeaux, France</option>
+                                <option value="🇧🇪 Bruxelles, Belgique">🇧🇪 Bruxelles, Belgique</option>
+                                <option value="🇨🇭 Genève, Suisse">🇨🇭 Genève, Suisse</option>
+                                <option value="🇨🇦 Montréal, Canada">🇨🇦 Montréal, Canada</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Encadré publicitaire VIP + Compte à rebours 30s (affiché uniquement si non-VIP) -->
+            <div id="creation-wait-box" class="hidden mb-5 bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100/80 border border-amber-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold text-white vip-gradient uppercase tracking-wider">👑 Offre VIP</span>
+                    <span class="text-xs font-extrabold text-amber-900">Attente : <span id="creation-countdown-sec">30</span>s</span>
+                </div>
+                <div class="w-full h-2 bg-amber-200/70 rounded-full overflow-hidden">
+                    <div id="creation-countdown-bar" class="h-full vip-gradient transition-all duration-1000" style="width: 100%"></div>
+                </div>
+                <div class="text-xs text-amber-950 leading-relaxed">
+                    <strong>Passe à la version VIP</strong> pour lancer tes vies <strong>instantanément sans attendre 30 secondes</strong>, obtenir le <strong>Badge VIP</strong> et <strong>modifier le prénom et le nom de tous tes proches</strong> !
+                </div>
+                <button onclick="openVipModal()" class="w-full py-2 rounded-xl vip-gradient text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer">
+                    👑 Entrer mon code VIP
+                </button>
+            </div>
+
+            <button id="creation-start-btn" onclick="handleCreationStartClick()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer">
+                🚀 Commencer cette vie
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 2 : MODIFIER SON PROPRE NOM / PRÉNOM
+         ===================================================================== -->
+    <div id="edit-self-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-slate-100 animate-entry">
+            <h3 class="font-display font-extrabold text-lg text-slate-900 mb-1">✏️ Modifier mon identité</h3>
+            <p class="text-xs text-slate-500 mb-4">Tu peux changer gratuitement ton propre prénom et nom.</p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mon Prénom</label>
+                    <input id="edit-self-first" type="text" maxlength="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mon Nom de famille</label>
+                    <input id="edit-self-last" type="text" maxlength="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold">
+                </div>
+            </div>
+            <div class="flex gap-2.5 mt-5">
+                <button onclick="closeModal('edit-self-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Annuler</button>
+                <button onclick="saveSelfName()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 3 : ACTIVATION VIP (AUCUN EXEMPLE DE CODE AFFICHÉ)
+         ===================================================================== -->
+    <div id="vip-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl border border-amber-200 animate-entry relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 vip-gradient"></div>
+
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl vip-gradient text-white flex items-center justify-center text-2xl shadow-md">
+                        👑
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">Fonctionnalité Exclusive</span>
+                        <h3 class="font-display font-extrabold text-xl text-slate-900 mt-0.5">Édition VIP</h3>
+                    </div>
+                </div>
+                <button onclick="closeModal('vip-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2 cursor-pointer">✕</button>
+            </div>
+
+            <div id="vip-locked-content">
+                <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                    Débloque le <strong>Badge VIP</strong> sur ton profil, la suppression de l'attente de <strong>30 secondes</strong> à la création et la possibilité de <strong>renommer librement tous tes proches</strong>.
+                </p>
+
+                <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 mb-5 space-y-1.5">
+                    <div class="font-bold text-amber-900 text-sm flex items-center gap-2">
+                        <span>✨</span>
+                        <span>Avantages inclus :</span>
+                    </div>
+                    <ul class="text-xs text-amber-800 space-y-1 leading-relaxed">
+                        <li>• <strong>Badge VIP doré</strong> affiché sur ton profil</li>
+                        <li>• <strong>Modifier le prénom et le nom</strong> de tes proches</li>
+                        <li>• <strong>Création de personnage immédiate</strong> (0s d'attente)</li>
+                    </ul>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Entre ton code d'activation VIP :</label>
+                    <div class="flex gap-2">
+                        <input id="vip-code-input" type="text" placeholder="Saisir le code..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:border-amber-500 outline-none text-sm font-semibold">
+                        <button onclick="activateVipByCode()" class="px-4 py-2 rounded-xl vip-gradient text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer">
+                            Débloquer
+                        </button>
+                    </div>
+                    <p id="vip-code-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Code invalide. Vérifie ton code d'activation VIP.</p>
+                </div>
+            </div>
+
+            <div id="vip-unlocked-content" class="hidden space-y-4">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900">
+                    <div class="font-bold text-sm flex items-center gap-2">
+                        <span>✅</span>
+                        <span>Version VIP activée !</span>
+                    </div>
+                    <p class="text-xs text-emerald-800 mt-1 leading-relaxed">
+                        Tu peux maintenant cliquer sur le bouton <strong>« Modifier le nom »</strong> à côté de n'importe quel proche dans l'onglet <em>Proches</em>, et créer tes personnages sans aucune attente !
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 3B : PASS YUTIBE (0,50 €) - ACTIVATION MÉTIERS CRÉATEURS & DIGITAUX
+         ===================================================================== -->
+    <div id="yutibe-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl border border-rose-200 animate-entry relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 yutibe-gradient"></div>
+
+            <div class="flex items-start justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl yutibe-gradient text-white flex items-center justify-center text-2xl shadow-md">
+                        ▶️
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">Pack Carrière Digitale</span>
+                        <h3 class="font-display font-extrabold text-xl text-slate-900 mt-0.5">Pass Yutibe • 0,50 €</h3>
+                    </div>
+                </div>
+                <button onclick="closeModal('yutibe-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2 cursor-pointer">✕</button>
+            </div>
+
+            <div id="yutibe-locked-content">
+                <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                    Débloque dès <strong>15 ans</strong> les 5 carrières exclusives du web et de la création numérique avec revenus évolutifs !
+                </p>
+
+                <div class="bg-rose-50/90 border border-rose-200 rounded-2xl p-4 mb-5 space-y-2">
+                    <div class="font-bold text-rose-900 text-sm flex items-center gap-2">
+                        <span>🎬</span>
+                        <span>Métiers inclus dans le Pass Yutibe (0,50 €) :</span>
+                    </div>
+                    <ul class="text-xs text-rose-800 space-y-1 leading-relaxed">
+                        <li>• <strong>Créateur(trice) de contenu / Vidéaste Yutibe</strong></li>
+                        <li>• <strong>Streamer(se) gaming</strong></li>
+                        <li>• <strong>Monteur(se) vidéo freelance</strong></li>
+                        <li>• <strong>Graphiste / Créateur(trice) de miniatures</strong></li>
+                        <li>• <strong>Esportif(ve) semi-pro</strong></li>
+                    </ul>
+                </div>
+
+                <!-- Champ pour entrer le code Pass Yutibe (AUCUN EXEMPLE AFFICHÉ) -->
+                <div class="border-t border-slate-100 pt-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Entre ton code d'activation Pass Yutibe :</label>
+                    <div class="flex gap-2">
+                        <input id="yutibe-code-input" type="text" placeholder="Saisir le code..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:border-rose-500 outline-none text-sm font-semibold">
+                        <button onclick="activateYutibeByCode()" class="px-4 py-2 rounded-xl yutibe-gradient text-white font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer">
+                            Activer
+                        </button>
+                    </div>
+                    <p id="yutibe-code-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Code invalide. Vérifie ton code Pass Yutibe.</p>
+                </div>
+            </div>
+
+            <div id="yutibe-unlocked-content" class="hidden space-y-4">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-900">
+                    <div class="font-bold text-sm flex items-center gap-2">
+                        <span>✅</span>
+                        <span>Pass Yutibe activé !</span>
+                    </div>
+                    <p class="text-xs text-emerald-800 mt-1 leading-relaxed">
+                        Les 5 métiers de créateur et du digital sont désormais débloqués dans l'onglet <strong>Carrière</strong> dès l'âge de 15 ans !
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 4 : RENOMMER UN PROCHE (UNIQUEMENT SI VIP ACTIF)
+         ===================================================================== -->
+    <div id="edit-relative-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-amber-200 animate-entry">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white vip-gradient">👑 VIP</span>
+                <h3 class="font-display font-extrabold text-lg text-slate-900">Renommer un proche</h3>
+            </div>
+            <p id="edit-rel-role-label" class="text-xs text-slate-500 mb-4">Modification de : Mère</p>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nouveau Prénom</label>
+                    <input id="edit-rel-first" type="text" maxlength="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-amber-500 outline-none text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nouveau Nom de famille</label>
+                    <input id="edit-rel-last" type="text" maxlength="20" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-amber-500 outline-none text-sm font-semibold">
+                </div>
+            </div>
+
+            <div class="flex gap-2.5 mt-5">
+                <button onclick="closeModal('edit-relative-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Annuler</button>
+                <button onclick="saveRelativeName()" class="flex-1 py-2.5 rounded-xl vip-gradient text-white font-bold text-xs shadow-xs cursor-pointer">Valider (VIP)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 5 : ÉVÉNEMENT ALÉATOIRE INTERACTIF
+         ===================================================================== -->
+    <div id="event-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-slate-100 animate-entry">
+            <div class="flex items-center gap-3.5 mb-3">
+                <div id="event-icon" class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl shrink-0">
+                    🎲
+                </div>
+                <div>
+                    <span id="event-tag" class="text-[10px] uppercase tracking-wider font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">Événement</span>
+                    <h2 id="event-title" class="font-display font-extrabold text-slate-900 text-lg leading-snug mt-1">Titre</h2>
+                </div>
+            </div>
+            <p id="event-desc" class="text-sm text-slate-600 leading-relaxed mb-5">
+                Description de l'événement.
+            </p>
+            <div id="event-choices" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 6 : NOTIFICATION / FEEDBACK RAPIDE
+         ===================================================================== -->
+    <div id="toast-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-2xl text-center animate-entry">
+            <div id="toast-icon" class="text-4xl mb-2.5">✨</div>
+            <h3 id="toast-title" class="font-display font-extrabold text-slate-900 text-base mb-1">Action effectuée</h3>
+            <p id="toast-msg" class="text-xs text-slate-600 leading-relaxed mb-5">Détails du résultat.</p>
+            <button onclick="closeModal('toast-modal')" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer">
+                Continuer
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         ÉCRAN DE FIN DE VIE (PIERRE TOMBALE & BILAN)
+         ===================================================================== -->
+    <div id="death-screen" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md text-white z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-7 shadow-2xl text-center animate-entry">
+            <div class="w-20 h-20 mx-auto bg-slate-800 rounded-full flex items-center justify-center text-4xl mb-3 border-2 border-slate-700 shadow-lg">
+                🪦
+            </div>
+            <span class="text-xs uppercase tracking-widest text-slate-400 font-bold">Fin de parcours</span>
+            <h2 id="death-name" class="font-display text-2xl font-extrabold mt-1">Lucas Martin</h2>
+            <p id="death-years" class="text-slate-400 text-sm mt-0.5">Décédé(e) à l'âge de 84 ans</p>
+            <div id="death-cause" class="mt-3 inline-block bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold px-3.5 py-1.5 rounded-full">
+                Cause : Vieillesse paisible
+            </div>
+
+            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 my-6 space-y-3 text-left">
+                <div class="flex justify-between items-center border-b border-slate-700/80 pb-2">
+                    <span class="text-xs text-slate-400">Patrimoine final</span>
+                    <span id="death-money" class="font-bold text-emerald-400 text-sm">125 000 €</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-700/80 pb-2">
+                    <span class="text-xs text-slate-400">Carrière principale</span>
+                    <span id="death-job" class="font-semibold text-white text-sm">Ingénieur</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-700/80 pb-2">
+                    <span class="text-xs text-slate-400">Situation familiale</span>
+                    <span id="death-family" class="font-semibold text-white text-sm">Marié(e), 2 enfants</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="bg-slate-900/70 p-2.5 rounded-xl text-center">
+                        <div class="text-[11px] text-slate-400">Bonheur final</div>
+                        <div id="death-stat-hap" class="font-bold text-amber-400 text-sm mt-0.5">85%</div>
+                    </div>
+                    <div class="bg-slate-900/70 p-2.5 rounded-xl text-center">
+                        <div class="text-[11px] text-slate-400">Intelligence finale</div>
+                        <div id="death-stat-sma" class="font-bold text-sky-400 text-sm mt-0.5">78%</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="openCreationModal()" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-display font-extrabold rounded-2xl text-base shadow-lg transition-transform active:scale-98 cursor-pointer">
+                ✨ Commencer cette vie
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE 7 : TUTORIEL INTERACTIF EN 5 ÉTAPES (PNJ FEAVER SKATE)
+         ===================================================================== -->
+    <div id="tutorial-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 text-white rounded-3xl w-full max-w-xl p-6 sm:p-7 tuto-card-glow animate-entry my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">✨ Tutoriel Stylé</span>
+                    <span id="tuto-step-counter" class="text-xs font-extrabold text-slate-400">Étape 1 / 5</span>
+                </div>
+                <button id="tuto-close-btn" type="button" onclick="closeTutorialModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">✕</button>
+            </div>
+
+            <!-- Barre de progression des 5 étapes -->
+            <div class="grid grid-cols-5 gap-2 mb-5">
+                <div id="tuto-prog-0" class="h-2.5 rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400 transition-all duration-300"></div>
+                <div id="tuto-prog-1" class="h-2.5 rounded-full bg-slate-800 transition-all duration-300"></div>
+                <div id="tuto-prog-2" class="h-2.5 rounded-full bg-slate-800 transition-all duration-300"></div>
+                <div id="tuto-prog-3" class="h-2.5 rounded-full bg-slate-800 transition-all duration-300"></div>
+                <div id="tuto-prog-4" class="h-2.5 rounded-full bg-slate-800 transition-all duration-300"></div>
+            </div>
+
+            <!-- PNJ présentateur + Bulle de dialogue stylisée -->
+            <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4 mb-4 shadow-inner">
+                <div class="relative shrink-0">
+                    <img id="tuto-npc-avatar" src="ChatGPT Image 6 janv. 2026 à 17_46_10.png" onerror="this.onerror=null;this.src='https://placehold.co/120x120/fef3c7/92400e?text=PNJ';" alt="PNJ Guide" class="w-24 h-24 rounded-2xl object-cover shadow-lg border-2 border-amber-300/70">
+                    <span class="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow-xs">PNJ</span>
+                </div>
+                <div class="flex-1 text-center sm:text-left">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 mb-1">🧸 Guide du Tutoriel</div>
+                    <p id="tuto-speech-text" class="text-sm font-semibold text-slate-100 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Visuel dynamique selon l'étape (Lucia 15 ans, Jason 18 ans, Logo MA VIE...) -->
+            <div id="tuto-visual-stage" class="mb-5"></div>
+
+            <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-800">
+                <button id="tuto-prev-btn" type="button" onclick="prevTutorialStep()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer transition-colors">
+                    ← Précédent
+                </button>
+                <button id="tuto-next-btn" type="button" onclick="nextTutorialStep()" class="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-500 to-emerald-500 hover:opacity-95 text-white font-display font-extrabold text-xs shadow-lg transition-all cursor-pointer">
+                    Suivant →
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * CONFIGURATION VIP & PASS YUTIBE (CODES SECRETS & DÉLAI DE 30 SECONDES)
+ * ============================================================================
+ */
+const VALID_VIP_CODES = ["07072831"];
+const VALID_YUTIBE_CODES = ["Nonono-10234"];
+let isVip = false;
+let hasYutibePass = false;
+let editingRelativeTarget = null; // { type: 'family'|'partner'|'child', idOrIndex }
+let creationTimerInterval = null;
+let creationSecondsLeft = 0;
+
+// --- DONNÉES DE RÉFÉRENCE ---
+const FIRST_NAMES_M = ["Lucas", "Léo", "Gabriel", "Raphaël", "Arthur", "Louis", "Jules", "Adam", "Hugo", "Nathan", "Enzo", "Théo", "Maxime", "Antoine", "Thomas", "Sacha", "Noah"];
+const FIRST_NAMES_F = ["Emma", "Jade", "Louise", "Alice", "Chloé", "Lina", "Léa", "Manon", "Rose", "Anna", "Camille", "Inès", "Sarah", "Zoé", "Juliette", "Elena", "Mila"];
+const LAST_NAMES = ["Martin", "Bernard", "Thomas", "Petit", "Robert", "Richard", "Durand", "Dubois", "Moreau", "Laurent", "Simon", "Michel", "Lefebvre", "Leroy", "Roux", "Garnier"];
+
+// PERSONNAGES IMPOSÉS QUAND LE MODE VIP N'EST PAS ACTIF
+const NON_VIP_PRESETS = {
+    jason: { firstName: "Jason", lastName: "Lavud", gender: "M", location: "🇫🇷 Lyon, France" },
+    lucia: { firstName: "Lucia", lastName: "Sonimac", gender: "F", location: "🇫🇷 Paris, France" }
+};
+let selectedNonVipPreset = "jason";
+let tutorialStepIndex = 0;
+let tutorialCompleted = false;
+let tutorialMandatoryFromHome = false;
+
+const TUTORIAL_STEPS = [
+    {
+        text: "Bienvenue, vous êtes sur un ordinateur qui vous permettra de vivre la vie de soit Jason Lavud soit Lucia Sonimac, si vous n’avez pas encore le mode VIP.",
+        renderVisual: () => `
+            <div class="grid grid-cols-2 gap-3 bg-slate-800/60 border border-slate-700/80 rounded-2xl p-3.5">
+                <div class="bg-slate-900/90 rounded-xl p-3.5 border border-indigo-400/40 shadow-md text-center">
+                    <div class="text-2xl mb-1">🧔</div>
+                    <div class="font-display font-extrabold text-white text-xs">Jason Lavud</div>
+                    <div class="text-[10px] text-indigo-300 mt-0.5 font-semibold">Standard (sans VIP)</div>
+                </div>
+                <div class="bg-slate-900/90 rounded-xl p-3.5 border border-pink-400/40 shadow-md text-center">
+                    <div class="text-2xl mb-1">👩</div>
+                    <div class="font-display font-extrabold text-white text-xs">Lucia Sonimac</div>
+                    <div class="text-[10px] text-pink-300 mt-0.5 font-semibold">Standard (sans VIP)</div>
+                </div>
+            </div>
+            <p class="text-[11px] text-amber-300/90 mt-2.5 text-center font-semibold">👑 Avec le mode VIP, tu débloques la création personnalisée et le renommage de tes proches.</p>
+        `
+    },
+    {
+        text: "Vous pouvez, à partir de 15 ans, travailler. Travailler = argent. Vous aurez le choix entre 30 métiers.",
+        renderVisual: () => `
+            <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-inner border border-pink-500/30 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-pink-500/20 border border-pink-400/40 flex items-center justify-center text-lg">👩</span>
+                        <div>
+                            <div class="font-display font-extrabold text-xs text-white">Lucia Sonimac</div>
+                            <div class="text-[10px] text-pink-300 font-bold">15 ans • Lycéenne</div>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold">💼 30 métiers dès 15 ans</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-[11px]">
+                    <div class="bg-slate-800/90 border border-slate-700/60 rounded-xl p-2">
+                        <div class="text-slate-400 text-[10px]">Exemple</div>
+                        <div class="font-bold text-white truncate">🍔 Fast-food</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700/60 rounded-xl p-2">
+                        <div class="text-slate-400 text-[10px]">Exemple</div>
+                        <div class="font-bold text-white truncate">👶 Baby-sitter</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700/60 rounded-xl p-2">
+                        <div class="text-slate-400 text-[10px]">Effet</div>
+                        <div class="font-bold text-emerald-400">+ Argent / mois</div>
+                    </div>
+                </div>
+            </div>
+        `
+    },
+    {
+        text: "A partir de 18 ans, vous aurez le choix entre 80 métiers plus les 30 que vous avez débloqué à 15 ans.",
+        renderVisual: () => `
+            <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-inner border border-indigo-500/30 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-lg">🧔</span>
+                        <div>
+                            <div class="font-display font-extrabold text-xs text-white">Jason Lavud</div>
+                            <div class="text-[10px] text-indigo-300 font-bold">18 ans • Majeur</div>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-extrabold">🚀 80 + 30 métiers</span>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700/60 rounded-xl p-2.5 flex items-center justify-between text-xs">
+                    <span class="text-slate-300">Catalogue total disponible à 18 ans :</span>
+                    <span class="font-display font-extrabold text-emerald-400">110 métiers</span>
+                </div>
+            </div>
+        `
+    },
+    {
+        text: "Des questions ? Venez me voir ! Pareil pour les suggestions !",
+        renderVisual: () => `
+            <div class="bg-gradient-to-r from-indigo-950/90 to-slate-900 border border-indigo-400/30 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-md">
+                <div>
+                    <div class="font-display font-extrabold text-white text-xs">💬 Questions & Suggestions</div>
+                    <p class="text-[11px] text-indigo-200/85 mt-0.5">Une idée de métier, d'événement ou une question ? Ton guide est là !</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-200 font-extrabold text-xs border border-indigo-400/30 shrink-0">🧸 À l'écoute</span>
+            </div>
+        `
+    },
+    {
+        text: "Jouez votre vie. C’est",
+        renderVisual: () => `
+            <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-emerald-950 text-white rounded-2xl p-6 text-center shadow-xl border border-emerald-400/30">
+                <div class="text-xs uppercase tracking-[0.25em] text-emerald-300 font-extrabold mb-2">Jouez votre vie</div>
+                <div class="inline-flex items-center gap-3 px-6 py-3 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/20 shadow-2xl">
+                    <span class="text-3xl">🌱</span>
+                    <span class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 bg-clip-text text-transparent">
+                        MA VIE !
+                    </span>
+                </div>
+            </div>
+        `
+    }
+];
+
+function refreshHomeScreenUI() {
+    const badge = document.getElementById("home-tuto-status-badge");
+    const playBtn = document.getElementById("home-play-btn");
+    const tutoBtnLabel = document.getElementById("home-tuto-btn-label");
+    if (!badge || !playBtn) return;
+
+    if (tutorialCompleted) {
+        badge.textContent = "✅ Tutoriel validé";
+        badge.className = "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        if (tutoBtnLabel) tutoBtnLabel.textContent = "Revoir le Tutoriel";
+        playBtn.disabled = false;
+        playBtn.className = "flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2";
+        playBtn.innerHTML = `<span>🚀</span><span>Entrer & Créer ma vie</span>`;
+    } else {
+        badge.textContent = "🔒 Tutoriel requis";
+        badge.className = "px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        if (tutoBtnLabel) tutoBtnLabel.textContent = "Lancer le Tutoriel obligatoire";
+        playBtn.disabled = true;
+        playBtn.className = "flex-1 py-3.5 px-5 rounded-2xl bg-slate-800 text-slate-500 border border-slate-700 font-display font-extrabold text-sm transition-all cursor-not-allowed flex items-center justify-center gap-2";
+        playBtn.innerHTML = `<span>🔒</span><span>Jouer (Compléter le tuto)</span>`;
+    }
+}
+
+function enterGameFromHome() {
+    if (!tutorialCompleted) {
+        openTutorialModal(0, true);
+        return;
+    }
+    const homeEl = document.getElementById("home-screen");
+    if (homeEl) homeEl.classList.add("hidden");
+    openCreationModal();
+}
+
+function openTutorialModal(stepIdx = 0, mandatoryFromHome = false) {
+    tutorialMandatoryFromHome = mandatoryFromHome;
+    tutorialStepIndex = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, stepIdx));
+    const closeBtn = document.getElementById("tuto-close-btn");
+    if (closeBtn) {
+        if (mandatoryFromHome && !tutorialCompleted) {
+            closeBtn.classList.add("hidden");
+        } else {
+            closeBtn.classList.remove("hidden");
+        }
+    }
+    renderTutorialStep();
+    document.getElementById("tutorial-modal").classList.remove("hidden");
+}
+
+function closeTutorialModal() {
+    if (tutorialMandatoryFromHome && !tutorialCompleted) {
+        return;
+    }
+    closeModal("tutorial-modal");
+}
+
+function renderTutorialStep() {
+    const step = TUTORIAL_STEPS[tutorialStepIndex];
+    document.getElementById("tuto-step-counter").textContent = `Étape ${tutorialStepIndex + 1} / ${TUTORIAL_STEPS.length}`;
+    document.getElementById("tuto-speech-text").textContent = step.text;
+    document.getElementById("tuto-visual-stage").innerHTML = step.renderVisual();
+
+    for (let i = 0; i < TUTORIAL_STEPS.length; i++) {
+        const bar = document.getElementById(`tuto-prog-${i}`);
+        if (bar) {
+            bar.className = i <= tutorialStepIndex
+                ? "h-2.5 rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400 transition-all duration-300"
+                : "h-2.5 rounded-full bg-slate-800 transition-all duration-300";
+        }
+    }
+
+    const prevBtn = document.getElementById("tuto-prev-btn");
+    const nextBtn = document.getElementById("tuto-next-btn");
+    prevBtn.disabled = tutorialStepIndex === 0;
+    prevBtn.className = tutorialStepIndex === 0
+        ? "px-4 py-2.5 rounded-xl bg-slate-900 text-slate-600 font-bold text-xs cursor-not-allowed border border-slate-800"
+        : "px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer transition-colors";
+
+    if (tutorialStepIndex === TUTORIAL_STEPS.length - 1) {
+        nextBtn.textContent = "✅ Terminer le Tutoriel & Jouer !";
+        nextBtn.className = "flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-display font-extrabold text-xs shadow-lg transition-all cursor-pointer";
+    } else {
+        nextBtn.textContent = "Suivant →";
+        nextBtn.className = "flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-500 to-emerald-500 hover:opacity-95 text-white font-display font-extrabold text-xs shadow-lg transition-all cursor-pointer";
+    }
+}
+
+function nextTutorialStep() {
+    if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
+        tutorialStepIndex++;
+        renderTutorialStep();
+    } else {
+        tutorialCompleted = true;
+        refreshHomeScreenUI();
+        closeModal("tutorial-modal");
+        const homeEl = document.getElementById("home-screen");
+        if (homeEl) homeEl.classList.add("hidden");
+        openCreationModal();
+    }
+}
+
+function prevTutorialStep() {
+    if (tutorialStepIndex > 0) {
+        tutorialStepIndex--;
+        renderTutorialStep();
+    }
+}
+
+function selectNonVipPreset(key) {
+    if (!NON_VIP_PRESETS[key]) return;
+    selectedNonVipPreset = key;
+    const preset = NON_VIP_PRESETS[key];
+
+    const jasonBtn = document.getElementById("preset-jason-btn");
+    const luciaBtn = document.getElementById("preset-lucia-btn");
+    if (key === "jason") {
+        jasonBtn.className = "p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 text-left transition-all cursor-pointer";
+        luciaBtn.className = "p-3 rounded-xl border border-slate-200 bg-white text-left transition-all cursor-pointer";
+    } else {
+        luciaBtn.className = "p-3 rounded-xl border-2 border-indigo-500 bg-indigo-50/70 text-left transition-all cursor-pointer";
+        jasonBtn.className = "p-3 rounded-xl border border-slate-200 bg-white text-left transition-all cursor-pointer";
+    }
+
+    document.getElementById("create-firstname").value = preset.firstName;
+    document.getElementById("create-lastname").value = preset.lastName;
+    document.getElementById("create-gender").value = preset.gender;
+    document.getElementById("create-location").value = preset.location;
+}
+
+function syncCreationModalMode() {
+    const presetBox = document.getElementById("nonvip-preset-box");
+    const customBox = document.getElementById("vip-custom-identity-box");
+    const notice = document.getElementById("creation-nonvip-notice");
+    const randomBtn = document.getElementById("creation-random-btn");
+    const title = document.getElementById("creation-modal-title");
+
+    if (isVip) {
+        presetBox.classList.add("hidden");
+        customBox.classList.remove("hidden");
+        notice.classList.add("hidden");
+        randomBtn.classList.remove("hidden");
+        title.textContent = "Créer ton personnage (VIP)";
+    } else {
+        presetBox.classList.remove("hidden");
+        customBox.classList.add("hidden");
+        notice.classList.remove("hidden");
+        randomBtn.classList.add("hidden");
+        title.textContent = "Choisir ton personnage";
+        selectNonVipPreset(selectedNonVipPreset);
+    }
+}
+
+function updateFreeHeaderBadge() {
+    const freeBadge = document.getElementById("free-header-badge");
+    if (!freeBadge) return;
+    if (isVip || hasYutibePass) {
+        freeBadge.classList.add("hidden");
+    } else {
+        freeBadge.classList.remove("hidden");
+    }
+}
+
+function setVipActive(active) {
+    isVip = active;
+    const profileBadge = document.getElementById("profile-vip-badge");
+    if (active) {
+        localStorage.setItem("mavie_vip", "true");
+        document.getElementById("vip-header-badge").classList.remove("hidden");
+        if (profileBadge) profileBadge.classList.remove("hidden");
+        document.getElementById("header-vip-btn-text").textContent = "VIP Actif";
+        document.getElementById("vip-locked-content").classList.add("hidden");
+        document.getElementById("vip-unlocked-content").classList.remove("hidden");
+
+        // Si un compte à rebours de création était en cours, on le débloque immédiatement !
+        if (creationTimerInterval) {
+            clearInterval(creationTimerInterval);
+            creationTimerInterval = null;
+            creationSecondsLeft = 0;
+            const waitBox = document.getElementById("creation-wait-box");
+            if (waitBox) waitBox.classList.add("hidden");
+            const startBtn = document.getElementById("creation-start-btn");
+            if (startBtn) {
+                startBtn.disabled = false;
+                startBtn.className = "w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer";
+                startBtn.textContent = "🚀 Commencer cette vie (VIP Instantané)";
+            }
+        }
+    } else {
+        document.getElementById("vip-header-badge").classList.add("hidden");
+        if (profileBadge) profileBadge.classList.add("hidden");
+        document.getElementById("header-vip-btn-text").textContent = "Devenir VIP";
+        document.getElementById("vip-locked-content").classList.remove("hidden");
+        document.getElementById("vip-unlocked-content").classList.add("hidden");
+    }
+    updateFreeHeaderBadge();
+    syncCreationModalMode();
+    if (state && state.relationships) {
+        renderRelationsTab();
+    }
+}
+
+function setYutibeActive(active) {
+    hasYutibePass = active;
+    const profileBadge = document.getElementById("profile-yutibe-badge");
+    if (active) {
+        localStorage.setItem("mavie_yutibe", "true");
+        document.getElementById("yutibe-header-badge").classList.remove("hidden");
+        if (profileBadge) profileBadge.classList.remove("hidden");
+        document.getElementById("header-yutibe-btn-text").textContent = "Pass Yutibe Actif";
+        document.getElementById("yutibe-locked-content").classList.add("hidden");
+        document.getElementById("yutibe-unlocked-content").classList.remove("hidden");
+    } else {
+        document.getElementById("yutibe-header-badge").classList.add("hidden");
+        if (profileBadge) profileBadge.classList.add("hidden");
+        document.getElementById("header-yutibe-btn-text").textContent = "Pass Yutibe (0,50 €)";
+        document.getElementById("yutibe-locked-content").classList.remove("hidden");
+        document.getElementById("yutibe-unlocked-content").classList.add("hidden");
+    }
+    updateFreeHeaderBadge();
+    if (state && state.age !== undefined) {
+        renderCareerTab();
+    }
+}
+
+function openVipModal() {
+    document.getElementById("vip-code-error").classList.add("hidden");
+    document.getElementById("vip-code-input").value = "";
+    document.getElementById("vip-modal").classList.remove("hidden");
+}
+
+function activateVipByCode() {
+    const code = document.getElementById("vip-code-input").value.trim().toUpperCase();
+    if (VALID_VIP_CODES.includes(code)) {
+        setVipActive(true);
+        closeModal("vip-modal");
+        showToast("👑", "Badge VIP activé !", "Tu peux désormais modifier librement le prénom et le nom de tous tes proches et lancer tes parties sans attendre 30s !");
+    } else {
+        document.getElementById("vip-code-error").classList.remove("hidden");
+    }
+}
+
+function openYutibeModal() {
+    document.getElementById("yutibe-code-error").classList.add("hidden");
+    document.getElementById("yutibe-code-input").value = "";
+    document.getElementById("yutibe-modal").classList.remove("hidden");
+}
+
+function activateYutibeByCode() {
+    const code = document.getElementById("yutibe-code-input").value.trim();
+    const isMatch = VALID_YUTIBE_CODES.some(valid => valid.toLowerCase() === code.toLowerCase());
+    if (isMatch) {
+        setYutibeActive(true);
+        closeModal("yutibe-modal");
+        showToast("▶️", "Pass Yutibe activé !", "Les 5 métiers de créateur de contenu et du digital sont maintenant débloqués dans l'onglet Carrière !");
+    } else {
+        document.getElementById("yutibe-code-error").classList.remove("hidden");
+    }
+}
+
+// --- CRÉATION DE PERSONNAGE PERSONNALISÉ (AVEC ATTENTE 30s SI NON-VIP) ---
+function openCreationModal() {
+    document.getElementById("death-screen").classList.add("hidden");
+    if (creationTimerInterval) {
+        clearInterval(creationTimerInterval);
+        creationTimerInterval = null;
+    }
+    creationSecondsLeft = 0;
+
+    const waitBox = document.getElementById("creation-wait-box");
+    const startBtn = document.getElementById("creation-start-btn");
+    waitBox.classList.add("hidden");
+    startBtn.disabled = false;
+    startBtn.className = "w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer";
+    startBtn.textContent = isVip ? "🚀 Commencer cette vie (VIP Instantané)" : "🚀 Commencer cette vie";
+
+    if (isVip) {
+        randomizeCreationForm();
+    }
+    syncCreationModalMode();
+    document.getElementById("creation-modal").classList.remove("hidden");
+}
+
+function handleCreationStartClick() {
+    // Si VIP : démarrage immédiat sans attente
+    if (isVip) {
+        confirmCharacterCreation();
+        return;
+    }
+
+    // Si non-VIP et compte à rebours déjà terminé : on lance la vie
+    if (creationSecondsLeft === 0 && !document.getElementById("creation-wait-box").classList.contains("hidden")) {
+        confirmCharacterCreation();
+        return;
+    }
+
+    // Sinon, on déclenche le compte à rebours obligatoire de 30 secondes + pub VIP
+    if (!creationTimerInterval) {
+        startNonVipCreationCountdown();
+    }
+}
+
+function startNonVipCreationCountdown() {
+    creationSecondsLeft = 30;
+    const waitBox = document.getElementById("creation-wait-box");
+    const secLabel = document.getElementById("creation-countdown-sec");
+    const bar = document.getElementById("creation-countdown-bar");
+    const startBtn = document.getElementById("creation-start-btn");
+
+    waitBox.classList.remove("hidden");
+    secLabel.textContent = creationSecondsLeft;
+    bar.style.width = "100%";
+
+    startBtn.disabled = true;
+    startBtn.className = "w-full py-3.5 rounded-2xl bg-slate-200 text-slate-500 font-display font-extrabold text-sm cursor-not-allowed transition-all";
+    startBtn.textContent = `⏳ Création dans ${creationSecondsLeft}s (ou passe VIP)...`;
+
+    creationTimerInterval = setInterval(() => {
+        if (isVip) {
+            clearInterval(creationTimerInterval);
+            creationTimerInterval = null;
+            return;
+        }
+        creationSecondsLeft--;
+        if (creationSecondsLeft > 0) {
+            secLabel.textContent = creationSecondsLeft;
+            bar.style.width = `${(creationSecondsLeft / 30) * 100}%`;
+            startBtn.textContent = `⏳ Création dans ${creationSecondsLeft}s (ou passe VIP)...`;
+        } else {
+            clearInterval(creationTimerInterval);
+            creationTimerInterval = null;
+            secLabel.textContent = "0";
+            bar.style.width = "0%";
+            startBtn.disabled = false;
+            startBtn.className = "w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-display font-extrabold text-sm shadow-lg transition-all cursor-pointer";
+            startBtn.textContent = "✅ Prêt ! Lancer ma nouvelle vie";
+        }
+    }, 1000);
+}
+
+function randomizeCreationForm() {
+    const isMale = Math.random() < 0.5;
+    document.getElementById("create-gender").value = isMale ? "M" : "F";
+    document.getElementById("create-firstname").value = pick(isMale ? FIRST_NAMES_M : FIRST_NAMES_F);
+    document.getElementById("create-lastname").value = pick(LAST_NAMES);
+    const locSelect = document.getElementById("create-location");
+    locSelect.selectedIndex = rand(0, locSelect.options.length - 1);
+}
+
+function confirmCharacterCreation() {
+    if (!isVip) {
+        const preset = NON_VIP_PRESETS[selectedNonVipPreset] || NON_VIP_PRESETS.jason;
+        closeModal("creation-modal");
+        startNewLife(preset.firstName, preset.lastName, preset.gender, preset.location);
+        return;
+    }
+
+    const gender = document.getElementById("create-gender").value;
+    let firstName = document.getElementById("create-firstname").value.trim();
+    let lastName = document.getElementById("create-lastname").value.trim();
+    const location = document.getElementById("create-location").value;
+
+    if (!firstName) firstName = pick(gender === "M" ? FIRST_NAMES_M : FIRST_NAMES_F);
+    if (!lastName) lastName = pick(LAST_NAMES);
+
+    closeModal("creation-modal");
+    startNewLife(firstName, lastName, gender, location);
+}
+
+function openEditSelfModal() {
+    if (!state) return;
+    document.getElementById("edit-self-first").value = state.firstName || "";
+    document.getElementById("edit-self-last").value = state.lastName || "";
+    document.getElementById("edit-self-modal").classList.remove("hidden");
+}
+
+function saveSelfName() {
+    const fn = document.getElementById("edit-self-first").value.trim();
+    const ln = document.getElementById("edit-self-last").value.trim();
+    if (fn) state.firstName = fn;
+    if (ln) state.lastName = ln;
+    closeModal("edit-self-modal");
+    addLog(state.age, `🪪 J'ai officiellement changé mon nom pour ${state.firstName} ${state.lastName}.`);
+    updateUI();
+}
+
+// --- MODIFIER LE NOM D'UN PROCHE (VERROUILLÉ PAR VIP 1,50 €) ---
+function requestRenameRelative(type, idOrIndex) {
+    if (!isVip) {
+        // Ouvrir la fenêtre VIP expliquant les 1,50 € dans la vraie vie
+        openVipModal();
+        return;
+    }
+
+    editingRelativeTarget = { type, idOrIndex };
+    let targetObj = null;
+    if (type === "family") targetObj = state.relationships.find(r => r.id === idOrIndex);
+    else if (type === "partner") targetObj = state.partner;
+    else if (type === "child") targetObj = state.children[idOrIndex];
+
+    if (!targetObj) return;
+
+    document.getElementById("edit-rel-role-label").textContent = `Modification de : ${targetObj.role || "Enfant"} (${targetObj.firstName} ${targetObj.lastName})`;
+    document.getElementById("edit-rel-first").value = targetObj.firstName;
+    document.getElementById("edit-rel-last").value = targetObj.lastName;
+    document.getElementById("edit-relative-modal").classList.remove("hidden");
+}
+
+function saveRelativeName() {
+    if (!isVip || !editingRelativeTarget) return;
+    const fn = document.getElementById("edit-rel-first").value.trim();
+    const ln = document.getElementById("edit-rel-last").value.trim();
+
+    let targetObj = null;
+    const { type, idOrIndex } = editingRelativeTarget;
+    if (type === "family") targetObj = state.relationships.find(r => r.id === idOrIndex);
+    else if (type === "partner") targetObj = state.partner;
+    else if (type === "child") targetObj = state.children[idOrIndex];
+
+    if (targetObj) {
+        if (fn) targetObj.firstName = fn;
+        if (ln) targetObj.lastName = ln;
+        addLog(state.age, `👑 [VIP] J'ai renommé mon proche en ${targetObj.firstName} ${targetObj.lastName}.`);
+    }
+
+    closeModal("edit-relative-modal");
+    updateUI();
+}
+
+// --- JOURNAL CHRONOLOGIQUE ---
+function addLog(age, text, type = "normal") {
+    state.logs.push({ age, text, type });
+    const container = document.getElementById("life-journal");
+
+    let yearCard = document.getElementById(`year-card-${age}`);
+    if (!yearCard) {
+        yearCard = document.createElement("div");
+        yearCard.id = `year-card-${age}`;
+        yearCard.className = "animate-entry bg-white rounded-2xl p-4 shadow-xs border border-slate-100";
+        yearCard.innerHTML = `
+            <div class="flex items-center justify-between mb-2.5">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold ${age === 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}">
+                    Âge : ${age} ${age <= 1 ? 'an' : 'ans'}
+                </span>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-700 leading-relaxed" id="year-list-${age}"></ul>
+        `;
+        container.appendChild(yearCard);
+    }
+
+    const list = document.getElementById(`year-list-${age}`);
+    const li = document.createElement("li");
+    if (type === "good") li.className = "text-emerald-700 font-medium";
+    if (type === "bad") li.className = "text-rose-600 font-medium";
+    li.textContent = text;
+    list.appendChild(li);
+
+    setTimeout(() => {
+        container.scrollTop = container.scrollHeight;
+    }, 50);
+}
+
+// --- MISE À JOUR DE L'INTERFACE ---
+function updateUI() {
+    document.getElementById("char-name").textContent = `${state.firstName} ${state.lastName}`;
+    document.getElementById("char-location").textContent = state.location;
+    document.getElementById("char-money").textContent = formatMoney(state.money);
+
+    const assetsValue = state.assets.reduce((sum, a) => sum + Math.round(a.price * 0.8), 0);
+    document.getElementById("char-networth").textContent = formatMoney(state.money + assetsValue);
+    document.getElementById("log-age-pill").textContent = `Année ${state.age}`;
+
+    let stage = "Nourrisson";
+    let avatar = "👶";
+    if (state.age >= 3 && state.age < 12) { stage = "Enfant"; avatar = state.gender === "M" ? "👦" : "👧"; }
+    else if (state.age >= 12 && state.age < 18) { stage = "Adolescent(e)"; avatar = state.gender === "M" ? "🧑" : "👩"; }
+    else if (state.age >= 18 && state.age < 64) { stage = state.job ? state.job.title : (state.inUniversity ? "Étudiant(e)" : "Adulte"); avatar = state.gender === "M" ? "🧔" : "👩‍💼"; }
+    else if (state.age >= 64) { stage = "Retraité(e)"; avatar = state.gender === "M" ? "👴" : "👵"; }
+
+    document.getElementById("avatar-box").textContent = avatar;
+    document.getElementById("char-subtitle").textContent = `${state.age} ${state.age <= 1 ? 'an' : 'ans'} • ${stage}`;
+    document.getElementById("char-karma").textContent = `Karma : ${clamp(state.stats.karma)}%`;
+
+    const updateStatBar = (key, val) => {
+        const clamped = clamp(val);
+        state.stats[key] = clamped;
+        document.getElementById(`stat-${key}-val`).textContent = `${clamped}%`;
+        const bar = document.getElementById(`stat-${key}-bar`);
+        bar.style.width = `${clamped}%`;
+        if (clamped < 25) {
+            bar.className = "stat-fill h-full bg-red-600 rounded-full";
+        } else {
+            const colors = { happiness: "bg-amber-400", health: "bg-rose-500", smarts: "bg-sky-500", looks: "bg-purple-500" };
+            bar.className = `stat-fill h-full ${colors[key]} rounded-full`;
+        }
+    };
+
+    updateStatBar("happiness", state.stats.happiness);
+    updateStatBar("health", state.stats.health);
+    updateStatBar("smarts", state.stats.smarts);
+    updateStatBar("looks", state.stats.looks);
+
+    renderRelationsTab();
+    renderCareerTab();
+    renderActivitiesTab();
+    renderAssetsTab();
+}
+
+// --- NAVIGATION ONGLETS PANNEAU DROIT ---
+function switchRightTab(tabName) {
+    document.querySelectorAll(".rtab-view").forEach(el => el.classList.add("hidden"));
+    document.getElementById(`rtab-${tabName}`).classList.remove("hidden");
+
+    document.querySelectorAll(".rtab-btn").forEach(btn => {
+        if (btn.dataset.rtab === tabName) {
+            btn.className = "rtab-btn py-2.5 px-2 rounded-2xl text-xs font-bold flex flex-col items-center gap-1 bg-white text-indigo-600 shadow-xs transition-all cursor-pointer";
+        } else {
+            btn.className = "rtab-btn py-2.5 px-2 rounded-2xl text-xs font-semibold flex flex-col items-center gap-1 text-slate-500 hover:text-slate-800 transition-all cursor-pointer";
+        }
+    });
+}
+
+// --- VIEILLIR D'UN AN ---
+function ageUp() {
+    if (!state.alive) return;
+
+    state.age++;
+    state.activityCooldowns = {};
+
+    if (state.age > 50) {
+        state.stats.health -= rand(1, 3);
+        state.stats.looks -= rand(1, 2);
+    }
+    if (state.age > 75) {
+        state.stats.health -= rand(3, 6);
+    }
+
+    // Étapes scolaires
+    if (state.age === 3) {
+        state.education = "Maternelle";
+        addLog(state.age, "🎒 Première rentrée à l'école maternelle !");
+    } else if (state.age === 6) {
+        state.education = "École primaire";
+        addLog(state.age, "✏️ Entrée au CP à l'école primaire.");
+    } else if (state.age === 11) {
+        state.education = "Collège";
+        addLog(state.age, "📖 Passage au collège !");
+    } else if (state.age === 15) {
+        state.education = "Lycée";
+        addLog(state.age, "🎓 Entrée au lycée ! Les premiers petits boulots sont débloqués.");
+    } else if (state.age === 18) {
+        state.education = "Baccalauréat obtenu";
+        addLog(state.age, "🎉 J'ai obtenu mon Baccalauréat ! L'université et les carrières adultes sont ouvertes.");
+    }
+
+    // Parcours universitaire ou emploi / retraite
+    if (state.inUniversity && state.universityTrack) {
+        state.stats.smarts += state.universityTrack.smartsGain;
+        state.stats.happiness += state.universityTrack.happinessGain;
+        state.uniYearsLeft--;
+        if (state.uniYearsLeft <= 0) {
+            state.inUniversity = false;
+            state.hasDegree = true;
+            state.degrees.push(state.universityTrack.degreeTitle);
+            state.education = state.universityTrack.degreeTitle;
+            addLog(state.age, `🎓 Diplôme obtenu : ${state.universityTrack.degreeTitle} !`, "good");
+            state.universityTrack = null;
+        }
+    }
+
+    if (state.job && !state.retired) {
+        if (state.job.isTeenJob) {
+            if (state.job.scalable) {
+                const growth = rand(40, 140);
+                state.job.monthlySalary += growth;
+                state.job.salary = state.job.monthlySalary * 12;
+            }
+            const annualTeenPay = state.job.monthlySalary * 12;
+            state.money += annualTeenPay;
+            addLog(state.age, `💰 Revenus de mon activité (${state.job.title}) : +${formatMoney(annualTeenPay)} sur l'année.`);
+        } else {
+            const netPay = Math.round(state.job.salary * 0.78);
+            state.money += netPay;
+            addLog(state.age, `💼 Salaire annuel perçu (${state.job.title}) : +${formatMoney(netPay)}.`);
+        }
+    }
+
+    if (state.age >= 64 && !state.retired) {
+        state.retired = true;
+        if (state.job) {
+            addLog(state.age, `🏖️ J'ai pris ma retraite après une carrière de ${state.job.title} !`, "good");
+            state.job = null;
+        } else {
+            addLog(state.age, "🏖️ Me voilà à la retraite !", "good");
+        }
+    }
+
+    // Frais d'entretien des biens
+    if (state.assets.length > 0) {
+        const totalUpkeep = state.assets.reduce((sum, a) => sum + (a.upkeep || 0), 0);
+        if (totalUpkeep > 0) {
+            state.money -= totalUpkeep;
+        }
+    }
+
+    // Vieillissement des enfants et événements familiaux
+    state.children.forEach(c => { c.age++; });
+    if (state.age >= 18 && state.age <= 55 && Math.random() < 0.06) {
+        const isBoy = Math.random() < 0.5;
+        const sibFirst = pick(isBoy ? FIRST_NAMES_M : FIRST_NAMES_F);
+        state.relationships.push({
+            id: `rel_sib_${Date.now()}_${rand(1, 999)}`,
+            firstName: sibFirst,
+            lastName: state.lastName,
+            role: isBoy ? "Frère" : "Sœur",
+            icon: isBoy ? "👦" : "👧",
+            relation: rand(65, 90),
+            alive: true
+        });
+        addLog(state.age, `👨‍👩‍👧‍👦 Naissance d'un(e) ${isBoy ? 'frère' : 'sœur'} : ${sibFirst} ${state.lastName} !`, "good");
+    }
+
+    if (Math.random() < 0.45) {
+        triggerRandomEvent();
+    }
+
+    checkDeath();
+    updateUI();
+}
+
+function checkDeath() {
+    if (!state.alive) return;
+    let cause = "";
+    if (state.stats.health <= 0) {
+        cause = "Problèmes de santé graves";
+    } else if (state.age >= 105) {
+        cause = "Grand âge exceptionnel";
+    } else if (state.age >= 75 && Math.random() < ((state.age - 72) * 0.04)) {
+        cause = "Vieillesse paisible";
+    }
+
+    if (cause) {
+        state.alive = false;
+        state.deathCause = cause;
+        document.getElementById("death-name").textContent = `${state.firstName} ${state.lastName}`;
+        document.getElementById("death-years").textContent = `Décédé(e) à l'âge de ${state.age} ${state.age <= 1 ? 'an' : 'ans'}`;
+        document.getElementById("death-cause").textContent = `Cause : ${cause}`;
+        document.getElementById("death-money").textContent = formatMoney(state.money);
+        document.getElementById("death-job").textContent = state.highestJob || "Sans emploi";
+        const famLabel = `${state.partner && state.partner.married ? "Marié(e)" : (state.partner ? "En couple" : "Célibataire")}, ${state.children.length} enfant(s)`;
+        document.getElementById("death-family").textContent = famLabel;
+        document.getElementById("death-stat-hap").textContent = `${clamp(state.stats.happiness)}%`;
+        document.getElementById("death-stat-sma").textContent = `${clamp(state.stats.smarts)}%`;
+        document.getElementById("death-screen").classList.remove("hidden");
+    }
+}
+
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add("hidden");
+}
+
+function clamp(val, min = 0, max = 100) {
+    return Math.max(min, Math.min(max, Math.round(val)));
+}
+
+function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function formatMoney(amount) {
+    const num = Math.round(Number(amount) || 0);
+    return `${num.toLocaleString("fr-FR")} €`;
+}
+
+const UNIVERSITY_TRACKS = [
+    { id: "uni_lettres", name: "Lettres & Sciences Humaines", icon: "📚", years: 3, tuition: 1200, minSmarts: 35, smartsGain: 5, happinessGain: 4, degreeTitle: "Licence Lettres & Sciences Humaines", desc: "Culture générale, communication et rédaction." },
+    { id: "uni_commerce", name: "Commerce & Gestion", icon: "📊", years: 3, tuition: 3500, minSmarts: 45, smartsGain: 6, happinessGain: 5, degreeTitle: "Master Commerce & Gestion", desc: "Management, marketing et stratégie d'entreprise." },
+    { id: "uni_droit", name: "Droit & Sciences Politiques", icon: "⚖️", years: 4, tuition: 2400, minSmarts: 55, smartsGain: 7, happinessGain: 2, degreeTitle: "Master en Droit", desc: "Jurisprudence, institutions et conseil juridique." },
+    { id: "uni_info", name: "Ingénieurs & Informatique", icon: "💻", years: 5, tuition: 4200, minSmarts: 60, smartsGain: 8, happinessGain: 3, degreeTitle: "Diplôme d'Ingénieur Informatique", desc: "Développement logiciel, cybersécurité et IA." },
+    { id: "uni_poly", name: "Polytechnique & Génie Industriel", icon: "⚙️", years: 5, tuition: 4800, minSmarts: 70, smartsGain: 9, happinessGain: 2, degreeTitle: "Diplôme Polytechnique", desc: "Systèmes complexes, robotique et recherche." },
+    { id: "uni_med", name: "Médecine & Santé", icon: "🩺", years: 6, tuition: 2200, minSmarts: 72, smartsGain: 9, happinessGain: 1, degreeTitle: "Doctorat en Médecine", desc: "Diagnostic, soins cliniques et chirurgie." },
+    { id: "uni_arts", name: "Arts & Médias", icon: "🎨", years: 3, tuition: 2600, minSmarts: 35, smartsGain: 4, happinessGain: 8, degreeTitle: "Diplôme Supérieur d'Arts & Médias", desc: "Design visuel, cinéma et création numérique." },
+    { id: "uni_alt", name: "Université en Alternance", icon: "🔄", years: 3, tuition: 0, minSmarts: 40, smartsGain: 6, happinessGain: 5, degreeTitle: "Diplôme en Alternance", desc: "Formation gratuite en entreprise avec expérience terrain." }
+];
+
+const TEEN_JOBS_LIST = [
+    { id: "teen_1", title: "Équipier(ère) en fast-food", icon: "🍔", monthlySalary: 520, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_2", title: "Serveur(se) en café / glacier", icon: "🍨", monthlySalary: 560, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_3", title: "Plongeur(se) en restaurant", icon: "🍽️", monthlySalary: 540, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_4", title: "Hôte(sse) de caisse (week-end)", icon: "🛒", monthlySalary: 480, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_5", title: "Employé(e) de mise en rayon", icon: "📦", monthlySalary: 550, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_6", title: "Vendeur(se) en boulangerie", icon: "🥐", monthlySalary: 510, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_7", title: "Livreur(se) à vélo (courses locales)", icon: "🚲", monthlySalary: 600, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_8", title: "Préparateur(trice) de commandes (Drive)", icon: "🛍️", monthlySalary: 570, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_9", title: "Baby-sitter", icon: "👶", monthlySalary: 450, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_10", title: "Promeneur(se) de chiens (Dog-sitter)", icon: "🐕", monthlySalary: 420, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_11", title: "Aide aux devoirs (primaire / collège)", icon: "✏️", monthlySalary: 480, minAge: 15, minSmarts: 45, yutibeReq: false, scalable: false },
+    { id: "teen_12", title: "Aide aux courses pour personnes âgées", icon: "👵", monthlySalary: 400, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_13", title: "Laveur(se) de voitures", icon: "🚗", monthlySalary: 490, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_14", title: "Aide-jardinier(ère)", icon: "🌿", monthlySalary: 530, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_15", title: "Distributeur(trice) de prospectus", icon: "📰", monthlySalary: 380, minAge: 15, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_16", title: "Animateur(trice) en centre de loisirs", icon: "🎨", monthlySalary: 620, minAge: 17, minSmarts: 15, yutibeReq: false, scalable: false },
+    { id: "teen_17", title: "Ramasseur(se) de fruits / vendangeur(se)", icon: "🍇", monthlySalary: 680, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_18", title: "Surveillant(e) de baignade / assistant(e) piscine", icon: "🏊", monthlySalary: 640, minAge: 17, minSmarts: 20, yutibeReq: false, scalable: false },
+    { id: "teen_19", title: "Arbitre de sport junior", icon: " whistle", monthlySalary: 390, minAge: 15, minSmarts: 10, yutibeReq: false, scalable: false },
+    { id: "teen_20", title: "Plagiste / loueur(se) de transats", icon: "🏖️", monthlySalary: 590, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_21", title: "Moniteur(trice) de colonie de vacances", icon: "⛺", monthlySalary: 650, minAge: 17, minSmarts: 15, yutibeReq: false, scalable: false },
+    { id: "teen_22", title: "Opérateur(trice) en parc d'attractions", icon: "🎡", monthlySalary: 630, minAge: 16, minSmarts: 0, yutibeReq: false, scalable: false },
+    { id: "teen_23", title: "Créateur(trice) de contenu / Vidéaste Yutibe", icon: "🎬", monthlySalary: 750, minAge: 15, minSmarts: 0, yutibeReq: true, scalable: true },
+    { id: "teen_24", title: "Streamer(se) gaming", icon: "🎮", monthlySalary: 700, minAge: 15, minSmarts: 0, yutibeReq: true, scalable: true },
+    { id: "teen_25", title: "Monteur(se) vidéo freelance", icon: "✂️", monthlySalary: 680, minAge: 15, minSmarts: 20, yutibeReq: true, scalable: true },
+    { id: "teen_26", title: "Graphiste / Créateur(trice) de miniatures", icon: "🖼️", monthlySalary: 640, minAge: 15, minSmarts: 20, yutibeReq: true, scalable: true },
+    { id: "teen_27", title: "Esportif(ve) semi-pro", icon: "🏆", monthlySalary: 820, minAge: 15, minSmarts: 15, yutibeReq: true, scalable: true }
+];
+
+const JOBS_LIST = Array.from({ length: 80 }, (_, idx) => {
+    const num = idx + 1;
+    const baseSalary = 22000 + idx * 1450;
+    const minSmarts = Math.min(85, Math.floor((idx / 80) * 75));
+    const degreeReq = idx >= 28;
+    const domains = [
+        { icon: "🛍️", role: "Conseiller(ère) Commercial" },
+        { icon: "🚚", role: "Coordinateur(trice) Logistique" },
+        { icon: "🏗️", role: "Chef(fe) de Chantier" },
+        { icon: "💻", role: "Développeur(se) Logiciel" },
+        { icon: "🩺", role: "Praticien(ne) Hospitalier" },
+        { icon: "⚖️", role: "Juriste d'Entreprise" },
+        { icon: "🎓", role: "Enseignant(e) Chercheur(se)" },
+        { icon: "🎬", role: "Réalisateur(trice) & Producteur(trice)" }
+    ];
+    const d = domains[idx % domains.length];
+    return {
+        id: `adult_job_${num}`,
+        title: `${d.role} #${num}`,
+        icon: d.icon,
+        salary: baseSalary,
+        minSmarts,
+        degreeReq
+    };
+});
+
+const ASSETS_SHOP = [
+    { id: "bike", name: "Vélo électrique urbain", icon: "🚲", price: 1400, upkeep: 80, happiness: 5 },
+    { id: "car_city", name: "Citadine compacte", icon: "🚗", price: 14500, upkeep: 950, happiness: 10 },
+    { id: "apt_studio", name: "Studio en centre-ville", icon: "🏢", price: 115000, upkeep: 1800, happiness: 14 },
+    { id: "house_garden", name: "Maison avec jardin", icon: "🏡", price: 290000, upkeep: 3400, happiness: 22 }
+];
+
+const CHOICE_CARDS = [
+    {
+        icon: "🎒", tag: "Enfance", minAge: 0, maxAge: 10,
+        title: "Premiers pas & curiosité",
+        desc: "Tu explores un coffre rempli de jouets et de vieux livres à la maison.",
+        choices: [
+            { text: "Feuilleter les livres illustrés", effect: () => { state.stats.smarts += 5; addLog(state.age, "📚 J'ai découvert plein d'images fascinantes dans de vieux livres.", "good"); } },
+            { text: "Jouer avec les jouets bruyants", effect: () => { state.stats.happiness += 6; addLog(state.age, "🧸 J'ai passé des heures à jouer bruyamment à la maison.", "good"); } }
+        ]
+    },
+    {
+        icon: "🏫", tag: "École", minAge: 6, maxAge: 17,
+        title: "Projet de groupe en classe",
+        desc: "Ton professeur te propose de mener un exposé important avec des camarades.",
+        choices: [
+            { text: "Préparer un dossier très complet", effect: () => { state.stats.smarts += 7; state.stats.happiness += 3; addLog(state.age, "🌟 Mon exposé a impressionné toute la classe !", "good"); } },
+            { text: "Faire le strict minimum et rigoler", effect: () => { state.stats.happiness += 6; state.stats.smarts -= 2; addLog(state.age, "😄 On a surtout rigolé pendant la préparation de l'exposé."); } }
+        ]
+    },
+    {
+        icon: "💼", tag: "Travail", minAge: 15, maxAge: 63,
+        title: "Nouvelle responsabilité au travail",
+        desc: "On te confie une mission délicate mais très visible auprès de la direction.",
+        choices: [
+            { text: "Accepter et relever le défi", effect: () => { state.money += 650; state.stats.smarts += 4; addLog(state.age, "💼 Mission réussie avec brio (+650 €) !", "good"); } },
+            { text: "Décliner pour garder ton rythme", effect: () => { state.stats.happiness += 5; addLog(state.age, "😌 J'ai préféré garder un rythme tranquille au travail."); } }
+        ]
+    },
+    {
+        icon: "🌍", tag: "Vie", minAge: 18, maxAge: 95,
+        title: "Escapade imprévue",
+        desc: "Un billet de train ou d'avion à prix réduit apparaît pour le week-end.",
+        choices: [
+            { text: "Partir explorer de nouveaux horizons (250 €)", effect: () => {
+                if (state.money >= 250) {
+                    state.money -= 250;
+                    state.stats.happiness += 11;
+                    addLog(state.age, "✈️ Super week-end d'évasion qui m'a reboosté le moral !", "good");
+                } else {
+                    state.stats.happiness += 3;
+                    addLog(state.age, "🚶 Promenade locale faute de budget pour partir loin.");
+                }
+            }},
+            { text: "Rester chez soi et se reposer", effect: () => { state.stats.health += 5; addLog(state.age, "🛋️ Week-end calme à recharger mes batteries."); } }
+        ]
+    }
+];
+
+let state = {};
+
+function startNewLife(firstName, lastName, gender, location) {
+    const motherFirst = pick(FIRST_NAMES_F);
+    const fatherFirst = pick(FIRST_NAMES_M);
+
+    state = {
+        firstName,
+        lastName,
+        gender,
+        location,
+        age: 0,
+        alive: true,
+        deathCause: "",
+        money: isVip ? 2500 : 250,
+        education: "Aucun",
+        inUniversity: false,
+        universityTrack: null,
+        uniYearsLeft: 0,
+        hasDegree: false,
+        degrees: [],
+        job: null,
+        highestJob: "Sans emploi",
+        retired: false,
+        partner: null,
+        children: [],
+        assets: [],
+        activityCooldowns: {},
+        logs: [],
+        stats: {
+            happiness: 80,
+            health: 92,
+            smarts: isVip ? 65 : 55,
+            looks: 72,
+            karma: 55
+        },
+        relationships: [
+            { id: "rel_mom", firstName: motherFirst, lastName, role: "Mère", icon: "👩", relation: 85, alive: true },
+            { id: "rel_dad", firstName: fatherFirst, lastName, role: "Père", icon: "👨", relation: 82, alive: true }
+        ]
+    };
+
+    const journal = document.getElementById("life-journal");
+    if (journal) journal.innerHTML = "";
+
+    addLog(0, `👶 Je suis né(e) à ${location} sous le nom de ${firstName} ${lastName}.`, "good");
+    addLog(0, `👨‍👩‍👧 Mes parents sont ${motherFirst} ${lastName} et ${fatherFirst} ${lastName}.`);
+
+    updateUI();
+}
+
+function initVipStatus() {
+    const savedVip = localStorage.getItem("mavie_vip") === "true";
+    const savedYutibe = localStorage.getItem("mavie_yutibe") === "true";
+    setVipActive(savedVip);
+    setYutibeActive(savedYutibe);
+}
+
+// --- ÉVÉNEMENTS ALÉATOIRES (PIOCHE DANS LES 200 CARTES DE CHOIX) ---
+function triggerRandomEvent() {
+    const eligibleCards = CHOICE_CARDS.filter(card => state.age >= card.minAge && state.age <= card.maxAge);
+    const pool = eligibleCards.length > 0 ? eligibleCards : CHOICE_CARDS;
+    const ev = pick(pool);
+
+    document.getElementById("event-icon").textContent = ev.icon;
+    document.getElementById("event-tag").textContent = ev.tag;
+    document.getElementById("event-title").textContent = ev.title;
+    document.getElementById("event-desc").textContent = ev.desc;
+
+    const box = document.getElementById("event-choices");
+    box.innerHTML = "";
+    ev.choices.forEach(ch => {
+        const btn = document.createElement("button");
+        btn.className = "w-full text-left px-4 py-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 font-semibold text-sm text-slate-800 transition-all cursor-pointer";
+        btn.textContent = ch.text;
+        btn.onclick = () => {
+            closeModal("event-modal");
+            ch.effect();
+            checkDeath();
+            updateUI();
+        };
+        box.appendChild(btn);
+    });
+    document.getElementById("event-modal").classList.remove("hidden");
+}
+
+function showToast(icon, title, msg) {
+    document.getElementById("toast-icon").textContent = icon;
+    document.getElementById("toast-title").textContent = title;
+    document.getElementById("toast-msg").textContent = msg;
+    document.getElementById("toast-modal").classList.remove("hidden");
+}
+
+// ============================================================================
+// ONGLET DROIT 1 : PROCHES & RELATIONS (AVEC RENOMMAGE VIP)
+// ============================================================================
+function renderRelationsTab() {
+    const container = document.getElementById("rtab-relations");
+    if (!container || !state.relationships) return;
+
+    let html = `
+        <div class="flex items-center justify-between">
+            <h3 class="font-display font-extrabold text-slate-900 text-base">❤️ Famille & Proches</h3>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isVip ? 'vip-gradient text-white' : 'bg-slate-100 text-slate-500'}">
+                ${isVip ? '👑 Renommage VIP actif' : '🔒 Renommer (VIP)'}
+            </span>
+        </div>
+    `;
+
+    // Conjoint(e)
+    if (state.partner) {
+        html += `
+            <div class="bg-rose-50/70 rounded-2xl p-3.5 border border-rose-200/80 shadow-xs space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-2xl">💑</span>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 text-xs truncate">${state.partner.firstName} ${state.partner.lastName}</div>
+                            <div class="text-[11px] text-rose-700 font-semibold">${state.partner.married ? 'Conjoint(e)' : 'Petit(e) ami(e)'} • Affection : ${clamp(state.partner.relation)}%</div>
+                        </div>
+                    </div>
+                    <button onclick="requestRenameRelative('partner', 0)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${isVip ? 'vip-gradient text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'} cursor-pointer">
+                        ${isVip ? '✏️ Modifier le nom' : '👑 Renommer'}
+                    </button>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button onclick="interactPartner('date')" class="flex-1 py-1.5 bg-white hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-[11px] border border-rose-200 cursor-pointer">💐 Sortie</button>
+                    ${!state.partner.married ? `<button onclick="interactPartner('marry')" class="flex-1 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-[11px] cursor-pointer">💍 Mariage</button>` : `<button onclick="interactPartner('baby')" class="flex-1 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-[11px] cursor-pointer">👶 Enfant</button>`}
+                </div>
+            </div>
+        `;
+    } else if (state.age >= 16) {
+        html += `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                <div>
+                    <div class="font-bold text-slate-900 text-xs">💘 Vie sentimentale</div>
+                    <div class="text-[11px] text-slate-500">Célibataire</div>
+                </div>
+                <button onclick="findPartner()" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs cursor-pointer">
+                    Rencontrer quelqu'un
+                </button>
+            </div>
+        `;
+    }
+
+    // Enfants
+    if (state.children && state.children.length > 0) {
+        html += `<div class="text-xs font-bold uppercase tracking-wider text-slate-400 pt-1">Enfants (${state.children.length})</div>`;
+        state.children.forEach((child, idx) => {
+            html += `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-2xl">${child.icon}</span>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 text-xs truncate">${child.firstName} ${child.lastName}</div>
+                            <div class="text-[11px] text-slate-500">${child.role} • ${child.age} ${child.age <= 1 ? 'an' : 'ans'}</div>
+                        </div>
+                    </div>
+                    <button onclick="requestRenameRelative('child', ${idx})" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${isVip ? 'vip-gradient text-white shadow-xs' : 'bg-slate-100 text-slate-600'} cursor-pointer">
+                        ${isVip ? '✏️ Modifier le nom' : '👑 Renommer'}
+                    </button>
+                </div>
+            `;
+        });
+    }
+
+    // Famille (Parents, Frères/Sœurs)
+    html += `<div class="text-xs font-bold uppercase tracking-wider text-slate-400 pt-1">Famille</div>`;
+    state.relationships.forEach(rel => {
+        html += `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs space-y-2 ${!rel.alive ? 'opacity-60' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-2xl">${rel.alive ? rel.icon : '🕊️'}</span>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-900 text-xs truncate">${rel.firstName} ${rel.lastName}</div>
+                            <div class="text-[11px] text-slate-500">${rel.role} ${rel.alive ? `• Lien : ${clamp(rel.relation)}%` : '• Décédé(e)'}</div>
+                        </div>
+                    </div>
+                    <button onclick="requestRenameRelative('family', '${rel.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${isVip ? 'vip-gradient text-white shadow-xs' : 'bg-slate-100 text-slate-600'} cursor-pointer">
+                        ${isVip ? '✏️ Modifier le nom' : '👑 Renommer'}
+                    </button>
+                </div>
+                ${rel.alive ? `
+                    <div class="flex gap-2">
+                        <button onclick="interactFamily('${rel.id}', 'chat')" class="flex-1 py-1.5 bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold rounded-xl text-[11px] cursor-pointer">💬 Discuter</button>
+                        <button onclick="interactFamily('${rel.id}', 'gift')" class="flex-1 py-1.5 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold rounded-xl text-[11px] cursor-pointer">🎁 Cadeau (30€)</button>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+function interactFamily(id, action) {
+    const rel = state.relationships.find(r => r.id === id);
+    if (!rel || !rel.alive) return;
+    if (action === "chat") {
+        rel.relation = clamp(rel.relation + rand(4, 8));
+        state.stats.happiness += 3;
+        addLog(state.age, `💬 J'ai passé un bon moment à discuter avec ${rel.firstName} (${rel.role}).`);
+    } else if (action === "gift") {
+        if (state.money < 30) return showToast("💸", "Solde insuffisant", "Il te faut 30 € pour offrir un cadeau.");
+        state.money -= 30;
+        rel.relation = clamp(rel.relation + rand(10, 16));
+        state.stats.happiness += 5;
+        addLog(state.age, `🎁 J'ai offert un cadeau à ${rel.firstName} (${rel.role}) !`, "good");
+    }
+    updateUI();
+}
+
+function findPartner() {
+    const isMale = Math.random() < 0.5;
+    const pFirst = pick(isMale ? FIRST_NAMES_M : FIRST_NAMES_F);
+    const pLast = pick(LAST_NAMES);
+    state.partner = {
+        firstName: pFirst,
+        lastName: pLast,
+        role: "Partenaire",
+        relation: rand(70, 90),
+        married: false
+    };
+    state.stats.happiness += 12;
+    addLog(state.age, `💘 J'ai rencontré ${pFirst} ${pLast} et nous sommes maintenant en couple !`, "good");
+    updateUI();
+}
+
+function interactPartner(action) {
+    if (!state.partner) return;
+    if (action === "date") {
+        if (state.age >= 18 && state.money < 50) return showToast("💸", "Solde insuffisant", "50 € requis pour un rendez-vous.");
+        if (state.age >= 18) state.money -= 50;
+        state.partner.relation = clamp(state.partner.relation + rand(8, 14));
+        state.stats.happiness += 7;
+        addLog(state.age, `💐 Sortie romantique avec ${state.partner.firstName}.`, "good");
+    } else if (action === "marry") {
+        if (state.age < 18) return showToast("⏳", "Trop jeune", "Il faut avoir au moins 18 ans pour se marier.");
+        state.partner.married = true;
+        state.partner.role = "Conjoint(e)";
+        state.stats.happiness += 18;
+        addLog(state.age, `💍 Je me suis marié(e) avec ${state.partner.firstName} ${state.partner.lastName} !`, "good");
+    } else if (action === "baby") {
+        if (state.age < 18) return showToast("⏳", "Trop jeune", "Attends d'être adulte pour fonder une famille.");
+        const isBoy = Math.random() < 0.5;
+        const cFirst = pick(isBoy ? FIRST_NAMES_M : FIRST_NAMES_F);
+        state.children.push({
+            firstName: cFirst,
+            lastName: state.lastName,
+            role: isBoy ? "Fils" : "Fille",
+            age: 0,
+            icon: isBoy ? "👶" : "👶"
+        });
+        state.stats.happiness += 15;
+        addLog(state.age, `👶 Heureux événement ! Notre enfant ${cFirst} ${state.lastName} est né(e) !`, "good");
+    }
+    updateUI();
+}
+
+// ============================================================================
+// ONGLET DROIT 2 : CARRIÈRE & ÉTUDES (INCLUANT LES 30 MÉTIERS 15-18 ANS + YUTIBE)
+// ============================================================================
+function renderCareerTab() {
+    const container = document.getElementById("rtab-career");
+    let html = `
+        <div class="flex items-center justify-between">
+            <h3 class="font-display font-extrabold text-slate-900 text-base">💼 Études & Carrière</h3>
+            <button onclick="openYutibeModal()" class="text-[11px] font-bold px-2.5 py-1 rounded-full ${hasYutibePass ? 'yutibe-gradient text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'} cursor-pointer">
+                ${hasYutibePass ? '▶️ Pass Yutibe Actif' : '▶️ Pass Yutibe (0,50 €)'}
+            </button>
+        </div>
+    `;
+
+    const currentPayLabel = state.job
+        ? (state.job.isTeenJob
+            ? `${formatMoney(state.job.monthlySalary)} / mois (${formatMoney(state.job.salary)}/an)`
+            : `${formatMoney(state.job.salary)} brut / an`)
+        : "";
+
+    html += `
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Situation actuelle</div>
+            <div class="font-bold text-slate-900 text-sm mt-1">
+                ${state.job ? `${state.job.icon} ${state.job.title}` : (state.inUniversity ? "🎓 Étudiant(e) à l'Université" : `📚 ${state.education}`)}
+            </div>
+            ${state.job ? `<div class="text-xs font-extrabold text-emerald-600 mt-0.5">${currentPayLabel}</div>` : ""}
+            <div class="text-xs text-slate-500 mt-1">Diplôme : ${state.education}</div>
+            ${state.job && !state.retired ? `
+                <div class="flex gap-2 mt-3">
+                    <button onclick="workHarder()" class="flex-1 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold rounded-xl text-xs cursor-pointer">💪 Travailler dur</button>
+                    <button onclick="quitJob()" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl text-xs cursor-pointer">Quitter</button>
+                </div>
+            ` : ""}
+        </div>
+    `;
+
+    if (state.age >= 18 && !state.hasDegree && !state.inUniversity) {
+        const hasBac = state.education === "Baccalauréat obtenu";
+        html += `
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between pt-1">
+                    <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">🏛️ Modes d'Universités & Études Supérieures</div>
+                    <span class="text-[10px] font-bold text-slate-400">${UNIVERSITY_TRACKS.length} filières</span>
+                </div>
+                ${!hasBac ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] font-semibold text-amber-800">L'obtention du Baccalauréat est requise pour intégrer une université.</div>` : ""}
+        `;
+
+        UNIVERSITY_TRACKS.forEach(track => {
+            const canEnroll = hasBac && state.stats.smarts >= track.minSmarts && state.money >= track.tuition;
+            const smartsOk = state.stats.smarts >= track.minSmarts;
+            const moneyOk = state.money >= track.tuition;
+            let statusLabel = "S'inscrire";
+            if (!hasBac) statusLabel = "Bac requis";
+            else if (!smartsOk) statusLabel = `🧠 ${track.minSmarts}% requis`;
+            else if (!moneyOk) statusLabel = `${formatMoney(track.tuition)} requis`;
+
+            html += `
+                <div class="bg-white rounded-2xl p-3.5 border border-indigo-100 shadow-xs space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-900 text-xs">${track.icon} ${track.name}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${track.desc}</div>
+                            <div class="text-[11px] font-bold text-indigo-700 mt-1">
+                                ${track.years} ans • ${track.tuition === 0 ? "Gratuit (Alternance)" : `Frais : ${formatMoney(track.tuition)}`} • Min 🧠 ${track.minSmarts}%
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="enrollUniversity('${track.id}')" ${!canEnroll ? 'disabled' : ''} class="w-full py-2 rounded-xl font-bold text-xs transition-all ${canEnroll ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                        ${statusLabel}
+                    </button>
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+    }
+
+    // SECTION 15-18 ANS (ET ÉTUDIANTS) : LES 30 MÉTIERS JEUNES & PASS YUTIBE
+    if (state.age >= 15 && !state.retired) {
+        html += `
+            <div class="flex items-center justify-between pt-1">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Jobs Jeunes & Créateurs (dès 15 ans)</div>
+                <span class="text-[10px] font-bold text-slate-400">30 métiers</span>
+            </div>
+        `;
+
+        // Afficher d'abord les métiers Pass Yutibe en évidence, puis les 25 autres métiers 15-18 ans
+        const orderedTeenJobs = [
+            ...TEEN_JOBS_LIST.filter(j => j.yutibeReq),
+            ...TEEN_JOBS_LIST.filter(j => !j.yutibeReq)
+        ];
+
+        orderedTeenJobs.forEach(job => {
+            const isCurrent = state.job && state.job.id === job.id;
+            const ageOk = state.age >= job.minAge;
+            const smartsOk = state.stats.smarts >= job.minSmarts;
+            const passOk = !job.yutibeReq || hasYutibePass;
+
+            if (job.yutibeReq && !hasYutibePass) {
+                html += `
+                    <div class="bg-rose-50/50 rounded-2xl p-3.5 border border-rose-200/80 shadow-xs flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-bold text-slate-900 text-xs">${job.icon} ${job.title}</span>
+                                <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold text-white yutibe-gradient">YUTIBE</span>
+                            </div>
+                            <div class="text-xs text-emerald-600 font-bold">${formatMoney(job.monthlySalary)}/mois (évolutif)</div>
+                            <div class="text-[10px] text-rose-700 font-semibold">Dès ${job.minAge} ans • Pass Yutibe (0,50 €)</div>
+                        </div>
+                        <button onclick="openYutibeModal()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 yutibe-gradient text-white shadow-xs hover:opacity-95 cursor-pointer">
+                            🔒 Pass Yutibe (0,50 €)
+                        </button>
+                    </div>
+                `;
+            } else {
+                const qualified = ageOk && smartsOk && passOk;
+                html += `
+                    <div class="bg-white rounded-2xl p-3.5 border ${job.yutibeReq ? 'border-rose-200' : 'border-slate-100'} shadow-xs flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-bold text-slate-900 text-xs">${job.icon} ${job.title}</span>
+                                ${job.yutibeReq ? '<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold text-white yutibe-gradient">YUTIBE</span>' : ''}
+                            </div>
+                            <div class="text-xs text-emerald-600 font-bold">${formatMoney(job.monthlySalary)}/mois${job.scalable ? ' (évolutif)' : ''}</div>
+                            <div class="text-[10px] text-slate-400">Dès ${job.minAge} ans • Req : 🧠 ${job.minSmarts}%</div>
+                        </div>
+                        <button onclick="applyTeenJob('${job.id}')" ${isCurrent || !qualified ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isCurrent ? 'bg-emerald-100 text-emerald-700' : (qualified ? 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed')}">
+                            ${isCurrent ? "Actuel" : "Choisir"}
+                        </button>
+                    </div>
+                `;
+            }
+        });
+    }
+
+    if (state.age >= 18 && !state.retired) {
+        html += `
+            <div class="flex items-center justify-between pt-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Carrières Adultes (dès 18 ans)</div>
+                <span class="text-[10px] font-bold text-slate-400">${JOBS_LIST.length} métiers</span>
+            </div>
+            <input id="adult-job-search" oninput="filterAdultJobs()" type="text" placeholder="🔍 Rechercher un métier adulte..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-xs font-semibold bg-white">
+            <div id="adult-jobs-list" class="space-y-2.5">
+        `;
+        JOBS_LIST.forEach(job => {
+            const isCurrent = state.job && state.job.id === job.id;
+            const qualified = state.stats.smarts >= job.minSmarts && (!job.degreeReq || state.hasDegree) && !state.inUniversity;
+            html += `
+                <div data-job-title="${job.title.toLowerCase()}" class="adult-job-card bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-slate-900 text-xs">${job.icon} ${job.title}</div>
+                        <div class="text-xs text-emerald-600 font-bold">${formatMoney(job.salary)}/an</div>
+                        <div class="text-[10px] text-slate-400">Req : 🧠 ${job.minSmarts}% ${job.degreeReq ? "• 🎓 Diplôme" : ""}</div>
+                    </div>
+                    <button onclick="applyJob('${job.id}')" ${isCurrent || !qualified ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${isCurrent ? 'bg-emerald-100 text-emerald-700' : (qualified ? 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed')}">
+                        ${isCurrent ? "Actuel" : "Postuler"}
+                    </button>
+                </div>
+            `;
+        });
+        html += `</div>`;
+    } else if (state.age < 15) {
+        html += `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-800">Les premiers jobs jeunes et créateurs se débloquent dès 15 ans !</div>`;
+    }
+
+    container.innerHTML = html;
+}
+
+function filterAdultJobs() {
+    const input = document.getElementById("adult-job-search");
+    if (!input) return;
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll(".adult-job-card").forEach(card => {
+        const title = card.getAttribute("data-job-title") || "";
+        card.style.display = title.includes(q) ? "flex" : "none";
+    });
+}
+
+function enrollUniversity(trackId) {
+    const track = UNIVERSITY_TRACKS.find(t => t.id === trackId) || UNIVERSITY_TRACKS[0];
+    if (state.money < track.tuition) return showToast("💸", "Solde insuffisant", `Il faut ${formatMoney(track.tuition)} pour les frais d'inscription.`);
+    state.money -= track.tuition;
+    state.inUniversity = true;
+    state.universityTrack = track;
+    state.uniYearsLeft = track.years;
+    state.job = null;
+    addLog(state.age, `🏛️ Je me suis inscrit(e) en ${track.name} (${track.years} ans) !`, "good");
+    showToast(track.icon, "Inscription validée !", `Tu démarres ${track.name} pour ${track.years} ans.`);
+    updateUI();
+}
+
+function applyTeenJob(jobId) {
+    const job = TEEN_JOBS_LIST.find(j => j.id === jobId);
+    if (!job) return;
+    if (job.yutibeReq && !hasYutibePass) {
+        openYutibeModal();
+        return;
+    }
+    state.job = {
+        ...job,
+        salary: job.monthlySalary * 12,
+        isTeenJob: true
+    };
+    state.highestJob = job.title;
+    state.stats.happiness += 6;
+    addLog(state.age, `${job.icon} J'ai commencé comme ${job.title} (${formatMoney(job.monthlySalary)}/mois) !`, "good");
+    showToast("🎉", "Nouvelle activité !", `Tu es maintenant ${job.title} pour ${formatMoney(job.monthlySalary)}/mois.`);
+    updateUI();
+}
+
+function applyJob(jobId) {
+    const job = JOBS_LIST.find(j => j.id === jobId);
+    if (!job) return;
+    state.job = { ...job, isTeenJob: false };
+    state.highestJob = job.title;
+    state.stats.happiness += 5;
+    addLog(state.age, `💼 Embauché(e) comme ${job.title} (${formatMoney(job.salary)}/an) !`, "good");
+    showToast("🎉", "Nouveau poste !", `Tu es maintenant ${job.title}.`);
+    updateUI();
+}
+
+function workHarder() {
+    if (state.activityCooldowns.workHard) return showToast("⏳", "Déjà fait", "Tu as déjà fait des heures sup cette année.");
+    state.activityCooldowns.workHard = true;
+    state.stats.health -= 4;
+    const bonus = state.job.isTeenJob
+        ? Math.max(40, Math.round(state.job.monthlySalary * 0.45))
+        : Math.round(state.job.salary * 0.08);
+    state.money += bonus;
+    addLog(state.age, `💪 Prime de performance reçue : +${formatMoney(bonus)} !`, "good");
+    showToast("💼", "Prime obtenue !", `Tu gagnes +${formatMoney(bonus)}.`);
+    updateUI();
+}
+
+function quitJob() {
+    addLog(state.age, `🚪 Démission du poste de ${state.job.title}.`);
+    state.job = null;
+    updateUI();
+}
+
+// ============================================================================
+// ONGLET DROIT 3 : ACTIVITÉS
+// ============================================================================
+function renderActivitiesTab() {
+    const container = document.getElementById("rtab-activities");
+    const acts = [
+        { id: "gym", icon: "🏋️", title: "Salle de sport", desc: "+Santé, +Apparence", cost: 40, minAge: 14 },
+        { id: "library", icon: "📚", title: "Bibliothèque", desc: "+Intelligence", cost: 0, minAge: 6 },
+        { id: "doctor", icon: "🩺", title: "Médecin", desc: "Restaure la Santé", cost: 30, minAge: 0 },
+        { id: "meditate", icon: "🧘", title: "Méditation", desc: "+Bonheur, +Santé", cost: 0, minAge: 10 },
+        { id: "cinema", icon: "🎬", title: "Cinéma & Resto", desc: "+Bonheur", cost: 35, minAge: 12 },
+        { id: "loto", icon: "🎟️", title: "Jouer au Loto", desc: "Jackpot 100 000 €", cost: 10, minAge: 18 }
+    ];
+
+    let html = `<h3 class="font-display font-extrabold text-slate-900 text-base">🎯 Activités & Loisirs</h3>`;
+    acts.forEach(a => {
+        const locked = state.age < a.minAge;
+        const done = state.activityCooldowns[a.id];
+        html += `
+            <button onclick="doActivity('${a.id}')" ${locked || done ? 'disabled' : ''} class="w-full text-left bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between transition-all ${locked || done ? 'opacity-50 cursor-not-allowed' : 'hover:border-indigo-300 cursor-pointer'}">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">${a.icon}</span>
+                    <div>
+                        <div class="font-bold text-slate-900 text-xs">${a.title}</div>
+                        <div class="text-[11px] text-slate-500">${locked ? `Dès ${a.minAge} ans` : a.desc}</div>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${done ? 'bg-slate-100 text-slate-400' : 'bg-indigo-50 text-indigo-700'}">
+                    ${done ? "Fait" : (a.cost === 0 ? "Gratuit" : `${a.cost} €`)}
+                </span>
+            </button>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+function doActivity(id) {
+    if (state.activityCooldowns[id]) return;
+    if (id === "gym") {
+        if (state.money < 40) return showToast("💸", "Solde insuffisant", "40 € requis.");
+        state.money -= 40; state.stats.health += 7; state.stats.looks += 5; state.activityCooldowns[id] = true;
+        addLog(state.age, "🏋️ Séance de sport intensive.");
+    } else if (id === "library") {
+        state.stats.smarts += 7; state.activityCooldowns[id] = true;
+        addLog(state.age, "📚 Lecture et étude à la bibliothèque.");
+    } else if (id === "doctor") {
+        if (state.age >= 18 && state.money < 30) return showToast("💸", "Solde insuffisant", "30 € requis.");
+        if (state.age >= 18) state.money -= 30;
+        state.stats.health += 15; state.activityCooldowns[id] = true;
+        addLog(state.age, "🩺 Consultation médicale (+15% Santé).");
+    } else if (id === "meditate") {
+        state.stats.happiness += 8; state.activityCooldowns[id] = true;
+        addLog(state.age, "🧘 Séance de méditation apaisante.");
+    } else if (id === "cinema") {
+        if (state.money < 35) return showToast("💸", "Solde insuffisant", "35 € requis.");
+        state.money -= 35; state.stats.happiness += 10; state.activityCooldowns[id] = true;
+        addLog(state.age, "🎬 Sortie cinéma et restaurant.");
+    } else if (id === "loto") {
+        if (state.money < 10) return showToast("💸", "Solde insuffisant", "10 € requis.");
+        state.money -= 10; state.activityCooldowns[id] = true;
+        if (Math.random() < 0.03) {
+            state.money += 100000; state.stats.happiness += 30;
+            addLog(state.age, "🎰 JACKPOT ! Gain de 100 000 € au Loto !", "good");
+            showToast("🎉", "GROS LOT !", "Tu remportes 100 000 € !");
+        } else {
+            addLog(state.age, "🎟️ Ticket de Loto perdant.");
+            showToast("😅", "Perdu", "Pas de chance cette fois !");
+        }
+    }
+    updateUI();
+}
+
+// ============================================================================
+// ONGLET DROIT 4 : PATRIMOINE / BIENS
+// ============================================================================
+function renderAssetsTab() {
+    const container = document.getElementById("rtab-assets");
+    let html = `<h3 class="font-display font-extrabold text-slate-900 text-base">🏠 Immobilier & Véhicules</h3>`;
+
+    if (state.assets.length > 0) {
+        html += `<div class="text-xs font-bold uppercase tracking-wider text-slate-400">Mes biens (${state.assets.length})</div>`;
+        state.assets.forEach((a, idx) => {
+            html += `
+                <div class="bg-white rounded-2xl p-3.5 border border-emerald-100 shadow-xs flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl">${a.icon}</span>
+                        <div>
+                            <div class="font-bold text-slate-900 text-xs">${a.name}</div>
+                            <div class="text-[11px] text-slate-500">Entretien : ${formatMoney(a.upkeep)}/an</div>
+                        </div>
+                    </div>
+                    <button onclick="sellAsset(${idx})" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-[11px] cursor-pointer">
+                        Vendre
+                    </button>
+                </div>
+            `;
+        });
+    }
+
+    html += `<div class="text-xs font-bold uppercase tracking-wider text-slate-400 pt-1">Catalogue</div>`;
+    ASSETS_SHOP.forEach(item => {
+        const canAfford = state.age >= 18 && state.money >= item.price;
+        html += `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-xs flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">${item.icon}</span>
+                    <div>
+                        <div class="font-bold text-slate-900 text-xs">${item.name}</div>
+                        <div class="text-xs font-extrabold text-emerald-600">${formatMoney(item.price)}</div>
+                    </div>
+                </div>
+                <button onclick="buyAsset('${item.id}')" ${!canAfford ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${canAfford ? 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer' : 'bg-slate-100 text-slate-400 cursor-not-allowed'}">
+                    Acheter
+                </button>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html;
+}
+
+function buyAsset(id) {
+    const item = ASSETS_SHOP.find(a => a.id === id);
+    if (!item || state.money < item.price) return;
+    state.money -= item.price;
+    state.assets.push({ ...item });
+    state.stats.happiness += item.happiness;
+    addLog(state.age, `${item.icon} Achat de : ${item.name} (${formatMoney(item.price)}).`, "good");
+    updateUI();
+}
+
+function sellAsset(idx) {
+    const asset = state.assets[idx];
+    const resale = Math.round(asset.price * 0.8);
+    state.money += resale;
+    state.assets.splice(idx, 1);
+    addLog(state.age, `🤝 Vente de ${asset.name} pour ${formatMoney(resale)}.`);
+    updateUI();
+}
+
+// --- DÉMARRAGE ---
+window.addEventListener("DOMContentLoaded", function() {
+    initVipStatus();
+    startNewLife("Jason", "Lavud", "M", "🇫🇷
